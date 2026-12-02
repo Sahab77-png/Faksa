@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="eng">
+    <head>
+        <meta charset="utf-8">
+        <meta
+        name="viewport"
+        content="width=device-width,initial-scale=1">
+        <title>
+            SAMATA-SOLUTION
+        </title>
+        <link
+        rel="stylesheet"
+        href="style.css">
+    </head>
+    <body>
+        <header>
+            <div class="brand">
+                <div class="logo">
+                    S
+                </div>
+                <div>
+                <h1>
+                    SAMATA-SOLUTION
+                </h1>
+                <p>
+                    SAMATA--Social Equality
+                </p>
+            </div>
+        </div>
+            <nav>
+                <button
+                data-view="home">
+            Home
+        </button>
+        <button
+        data-view="register">
+        Register
+    </button>
+    <button
+    data-view="projects">
+ Projects
+</button>
+<button
+data-view="dashboard">
+Dashboard
+</button>
+<button
+data-view="transactionTest">
+Transaction
+</button>
+<button
+data-view="publicRedressal">
+Public Redressal
+</button>
+<button
+data-view="knowledgeExperience">
+ Knowledge & Skill
+</button>
+<button
+data-view="verification">
+ Verification
+</button>
+<button
+data-view="adminLogin">
+Admin
+</button>
+<button
+data-view="ruleRegulation">
+  Rule & Regulation
+</button>
+            </nav>
+            <div
+            id="domTest"
+            style="
+            background: yellow;
+            color: black;
+            padding: 15px;
+            margin: 10px;">
+            </div>
+        </header>
+        <main>
+            <!--HOME-->
+            <section id="home"
+            class="view active">
+        <h2>
+            Trust * Accountability * Resources * Knowledge
+        </h2>
+        <p>
+            A social marketing & coordination system
+        </p>
+        <div id="status"
+        class="cards"></div>
+        <div class="cycle">
+            <strong> Positive Cycle </strong>
+                <span>
+                    Skill➡️
+                    Work➡️
+                    Transaction➡️
+                    Trust➡️
+                    Resources➡️
+                    Knowledge➡️
+                    Better Skill➡️
+                </span>
+            
+        </div>
+<!-------SAHOJOGITA & SAMATA SOLUTION--------->
+<section id="sahojogitaFramework"
+class="card">
+<h2>SAHOJOGITA - Theoretical Framework</h2>
+<p>
+    SAHOJOGITA is a theoritical framework for understanding and developing a more just and equitavle society through dignified collaboration,knowledge flow, resource flow, power flow, dignity and participation.
+    Diversity must be protected in every possible way.
+</p>
+<p>
+    It emphasizes questioning, verification, constructive friction, cooperation, continuous learning and continuous improvement.
+</p>
+<p>
+    Diversity is not barrier to social balance; it is fundamental part of a healthy and participatory society.
+</p>
+<h3> Core Flow</h3>
+<p>
+    Knowledge--> Verification--> Questioning--> Modification--> Creation--> Development--> Knowledge Sharing--> Skill Development--> Implementation--> Experience
+--> Resource Sharing According to Requirement--> Wider Participation--> Social Balance
+</p>
+<p>
+    It shall question knowledge that does more harm than good to society. It shall question innovations and interventions
+    whose execessive use harms both society and the environment.
+</p>
+<p>
+    It shall encourage knowledge, innovations and interventions that contribute to creating resources needed by society.
+</p>
+</section>
+<section id="samataSolutionPathway"
+class="card">
+<h2>SAMATA SOLUTION - Practical Pathway</h2>
+<p>
+    SAMATA SOLUTION is a practical pathway for testing, applying, measuring and continuously improving the principles of the 
+    SAHOJOGITA theoretical framework in real social and economic activities.
+</p>
+<p>
+    It provides a practical system for participation, project, cooperation, Knowledge and skill sharing,
+    resource sharing, verification, accountability, public redressal and transparent transactions,
+    while respecting and protecting social diversity.
+</p>
+<h3>Practical Pathway</h3>
+<p>
+    Theory--> Prototype--> Participation--> Verification--> Implementation--> Evidence--> Review--> Correction--> Improvement--> Wider Application
+</p>
+</section>
+<section id="coreGoal" class="card">
+    <h2>The Core Goal of SAMATA SOLUTION</h2>
+    <p>
+        the core goal of SAMATA SOLUTION is to help society move from unjust conditions toward a more just and equitable society,
+        while protecting dignity, participation and diversity.
+    </p>
+    <p>
+        It seeks to support this transaction through:
+    </p>
+    <p>
+    <strong>
+        Knowledge Flow + Resource Flow + Power Flow + Dignity + Participation
+    </strong>
+    </p>
+    <p>
+        with questioning, verification, constructive friction, cooperation and continuous improvement.
+    </p>
+    <p>
+        <strong>
+            Unjust conditions
+        --> Knowledge &amp; Resource Flow
+    --> Wider Participation
+--> Greater Dignity &amp; Balance
+--> More Just Society
+        </strong>
+    </p>
+    </section>
+</section>
+    </section>
+    <!--REGISTER-->
+    <section id="register"
+    class="view">
+<h2>
+    Register
+</h2>
+<form id="registerForm">
+    <input
+    type="text" 
+    name="full_name"
+    placeholder="Full name" required>
+    <input
+    type="text"
+    name="phone"
+    placeholder="Phone" required>
+    <button
+    type="button"
+    id="sendOtpButton">
+     Send OTP
+    </button>
+    <div id="otpSection"
+    style="display:none;">
+<input 
+type="text"
+id="otpCode"
+placeholder="Enter OTP"
+maxlength="6"
+inputmode="numeric">
+<button
+type="button"
+id="verifyOtpButton">
+Verify OTP
+</button>
+</div>
+    <input
+    type="text"
+    name="address"
+    placeholder="Address">
+    <select name="role">
+        <option>
+            Citizen
+        </option>
+        <option>
+            Worker
+        </option>
+        <option>
+            Expert
+        </option>
+        <option>
+            Owner
+        </option>
+        <option>
+            Shopkeeper
+        </option>
+        <option>
+            Customer
+        </option>
+        <option>
+            Government Agency
+        </option>
+        <option>
+            Learner
+        </option>
+        <option>
+            Public Representative
+        </option>
+        <option>
+            Cultivator
+        </option>
+        <option>
+            Other
+        </option>
+    </select>
+    <input name="need"
+    placeholder="My need">
+    <input name="can_offer"
+    placeholder="What I can offer">
+    <button type="submit">
+        Create account
+    </button>
+</form>
+<p id="registerResult"
+class="result"></p>
+</section>
+<!--PROJECTS-->
+<section id="projects"
+class="view">
+<h2>
+    Projects
+</h2>
+<button id="refreshProjects">
+    Refresh
+</button>
+<div id="createprojectBox"
+style="display: none,">
+<h3> Create Project</h3>
+<form id="createProjectForm">
+    <input id="projectTitle"
+    placeholder="Project title" required>
+    <select id="projectType"
+    name="projectType" required>
+<option value="">Select Project Type</option>
+  <option value="Research Institute">Research Institute</option>
+  <option value="Construction Project">Construction Project</option>
+  <option value="Natural Resources & Mining Project">Natural Resources & Mining Project</option>
+  <option value="Shop/Sales Outlet">Shop/Sales Outlet</option>
+  <option value="Government Scheme">Government Scheme</option>
+  <option value="Agriculture Project">Agriculture Project</option>
+  <option value="Industrial Project">Industrial Project</option>
+  <option value="Public Service Institution">Public Service Institution</option>
+  <option value="Private Service">Private Service</option>
+   <option value="Domestic Article Sales">Domestic Article Sales</option>
+   <option value="Local Skill & Knowledge Hub">Local Skill & Knowledge Hub</option>
+   <option value="Other">Other</option>
+</select>
+    <input id="projectType"
+    placeholder="Type">
+    <input id="projectLocation"
+    placeholder="Location">
+    <input id="projectLatitude"
+    type="number"
+    step="any"
+    placeholder="Latitude">
+    <input id="projectLongitude"
+    type="number"
+    step="any"
+    placeholder="Longitude">
+    <input id="projectBudget"
+    type="number"
+    step="any"
+    placeholder="Budget">
+    <textarea id="projectDescription"
+    placeholder="Description"></textarea>
+    <input id="projectCreatorCode"
+    placeholder="SAMATA access code"
+    required>
+    <button type="submit">
+        Create Project
+    </button>
+</form>
+</div>
+<div id="projectList">
+</div>
+</section>
+<!--DASHBOARD-->
+<section id="dashboard"
+class="view">
+<h2>
+    My Dashboard
+</h2>
+<form id="dashboardForm">
+    <input id="dashboardCode"
+    placeholder="SAMATA access code" required>
+    <button type="submit">
+        Load dashboard
+    </button>
+</form>
+<div id="dashboardResult"></div>
+</section>
+<!---SAMATA Admin Login-->
+<section id="adminLogin" class="view">
+    <h2>SAMATA Admin Login</h2>
+    <form id="adminLoginForm">
+        <input
+        type="tel"
+        id="adminPhone"
+        placeholder="Admin Phone Number" required>
+        <button
+        type="button"
+        id="sendAdminOtpBtn">
+    Send Admin OTP
+</button>
+<input
+type="text"
+id="adminOtp"
+placeholder="Enter 6-digit OTP"
+maxlength="6"
+inputmode="numeric">
+<button
+type="button"
+id="adminVerifyBtn">
+Verify Admin OTP
+</button>
+    </form>
+    <div id="adminLoginResult">
+    </div>
+</section>
+<!--SAMATA Admin Dashboard-->
+<section id="adminDashboard" class="view">
+    <h2>SAMATA Admin Dashboard</h2>
+    <div id="adminDashboardInfo">
+        <p>
+            <strong>Admin Code:</strong>
+            <span id="dashboardAdminCode">-</span>
+        </p>
+        <p>
+            <strong>Admin Name:</strong>
+            <span id="dashboardAdminName">-</span>
+        </p>
+        <p>
+            <strong>Status:</strong>
+            <span id="dashboardAdminStatus">Authenticated</span>
+        </p>
+    </div>
+    <hr>
+    <h3>Administration</h3>
+    <button
+    type="button"
+    id="coordinatorManagementBtn">
+      Coordinator Management
+</button>
+<button
+type="button"
+id="supervisorManagementBtn">
+    Authorised Supervisor Management
+</button>
+<button
+type="button"
+id="verificationManagementBtn">
+     Physical Verification
+</button>
+<button
+type="button"
+id="auditLogBtn">
+   Audit Logs
+</button>
+<button
+type="button"
+id="adminLogoutBtn">
+     Admin Logout
+</button>
+    <!--new add-->
+    <hr>
+    <div id="adminAccessDashboard">
+    <h3>Administrative Levels</h3>
+      <p>
+        Administrative access is based on responsibility, verification, accountability and constructive friction.
+      </p>
+      <button
+      type="button"
+      id="communityAdminBtn">
+       Community Admin
+    </button>
+    <button
+    type="button"
+    id="districtAdminBtn">
+   District Admin
+</button>
+<button
+type="button"
+id="stateAdminBtn">
+ State / Province Admin
+</button>
+<button
+type="button"
+id="nationalAdminBtn">
+   National Admin
+</button>
+<button
+type="button"
+id="internationalAdminBtn">
+  International / Central Admin
+</button>
+    </div>
+<!--Community Admin-->
+<div
+id="communityAdminPanel"
+class="card hidden">
+<h3>Community Admin</h3>
+<p>
+    Community-level administration, Coordinator management, verification and accountability
+</p>
+<button
+type="button"
+id="communitySupervisorManagementBtn">
+  Authorised Supervisor Management
+</button>
+<button
+type="button"
+id="communityCoordinatorManagementBtn">
+    Coordinator Management
+</button>
+<button
+type="button"
+id="communityVerificationMangementBtn">
+    Verification Management
+</button>
+<button
+type="button"
+id="communityAuditManagementBtn">
+   Community Audit
+</button>
+</div>
+<!--------District Admin-------->
+<div
+id="districtAdminPanel"
+class="card hidden">
+  <h3>District Admin</h3>
+  <p>
+    District-level coordination, review, resource flow and accountability.
+  </p>
+  <button
+  type="button"
+  id="districtCommunityManagementBtn">
+     Community Management
+</button>
+<button
+type="button"
+id="districtAuditManagementBtn">
+     District Audit
+</button>
+</div>
+<!----------State Admin---------->
+<div
+id="stateAdminPanel"
+class="card hidden">
+  <h3>State / Province Admin</h3>
+  <p>
+    State-level coordination, district review, resource flow and accountability
+  </p>
+  <button
+  type="button"
+  id="stateDistrictManagementBtn">
+   District Management
+</button>
+<button
+type="button"
+id="stateAuditManagementBtn">
+  State Audit
+</button>
+</div>
+<!----------National Audit--------->
+<div
+id="nationalAdminPanel"
+class="card hidden">
+  <h3>National Admin</h3>
+  <p>
+    National-level coordination, state review, resource flow and accountability.
+  </p>
+  <button
+  type="button"
+  id="nationalStateManagementBtn">
+    State Management
+</button>
+<button
+type="button"
+id="nationalAuditManagementBtn">
+    National Audit
+</button>
+</div>
+<!------------International / Central Admin-------->
+<div
+id="internationalAdminPanel"
+class="card hidden">
+ <h3>International / Central Admin</h3>
+ <p>
+    International-level coordination, national review and approprite resource flow.
+ </p>
+ <button
+ type="button"
+ id="internationalNationalManagementBtn">
+     National Management
+</button>
+<button
+type="button"
+id="internationalAuditManagementBtn">
+   International Audit
+</button>
+</div>
+<!--new add finish-->
+<div id="adminDashboardResult"></div>
+</section>
+<!-------SAMATA Coordinator Management-------->
+<section id="coordinatorManagement" class="view">
+    <h2> Coordinator Management</h2>
+    <form id="coordinatorForm">
+        <input
+         type="text"
+         id="coordinatorUserCode"
+         placeholder="User Access Code(SAMATA-XXXXXXX)" required>
+         <button type="submit">
+            Create Coordinator
+         </button>
+ </form>
+ <div id="coordinatorResult"></div>
+ <hr>
+ <button
+   type="button"
+   id="backToAdminDashboardBtn">
+ Back to Admin Dashboard
+</button>
+</section>
+<!--------------AUTHORISED SUPERVISOR MANAGEMENT------------>
+<section id="supervisorManagement" class="view">
+    <h2>Authorised Supervisor Management</h2>
+    <p>
+        Authorised Supervisor is based on verification, accountability, responsibility and constructive friction.
+    </p>
+    <h3>Supervisor Authorisation</h3>
+    <form id="supervisorManagementForm">
+        <label for="supervisorUserCode">
+            Coordinator Access Code
+        </label>
+        <input
+        type="text"
+        id="supervisorUserCode"
+        placeholder="Enter Coordinator Access Code"
+             required>
+             <button
+             type="submit"
+             id="createSupervisorBtn">
+            Authorised Supervisor
+        </button>
+    </form>
+    <div id="supervisorManagementResult"></div>
+    <hr>
+    <button
+    type="button"
+    id="backToAdminDashboardFromSupervisorBtn">
+     Back to Admin Dashboard
+</button>
+</section>
+<!--Transaction Test-->
+<section id="transactionTest" class="view">
+    <h2>Transaction Test</h2>
+    <form id="transactionForm">
+        <input type="text" 
+               id="transactionFrom"
+               placeholder="Sender Access Code" required>
+        <select id="transactionType" required>
+            <option value=""> Select Transaction Type</option>
+            <option value="Contribution">Contribution</option>
+            <option value="Donation">Donation</option>
+            <option value="Service Charge"> Service Charge</option>
+            <option value="Service Transaction"> Service Transaction</option>
+        </select>
+        <select id="transactionRecipient" required>
+            <option value="">Select Recipient</option>
+            <option value="SAMATA">SAMATA</option>
+            <option value="User">User</option>
+        </select>
+        <input type="text" 
+            id="transactionTo"
+            placeholder="Recipient Access Code/SAMATA" required>
+        <input type="number" 
+            id="transactionAmount"
+            placeholder="Amount"
+            min="1"
+            step="0.01" required>
+        <textarea 
+            id="transactionDescription"
+            placeholder="Description">
+        </textarea>
+        <button type="submit"> Create Transaction</button>
+    </form>
+    <div id="transactionResult"></div>
+</section>
+<!--------------Sahojogita Message------------>
+    <section id="sahojogitaMessage">
+        <h2>SAMATA & SAHOJOGITA</h2>
+        <p>
+            SAMATA cannot flourish without
+            SAHOJOGITA - dignified collaboration, dignified cooperation and dignified interaction.
+        </p>
+        <p>
+            SAHOJOGITA cannot flourish without Constructive Friction too.
+        </p>
+<!-------------remaining message------------->
+      <p>
+        <strong>Open Source:</strong>
+        <a
+        href="https://sites.google.com/view/sahojogita-social-system"
+        target="_blank">
+        SAHOJOGITA SOCIAL SYSTEM
+    </a>
+      </p>
+    </section>
+<!--------------PUBLIC REDRESSAL--------------->
+  <section id="publicRedressal" class="view">
+    <h2>Public Redressal</h2>
+    <p>
+        Application / Complaint Form
+    </p>
+    <div class="info-box">
+        <p>
+            Public Redressal is designed for transparent application, complaint, review and constructive resolution.
+        </p>
+        <p>
+            Every submission should be based on accurate information and may be reviewed through the appropriate verification process.
+        </p>
+    </div>
+    <form id="publicRedressalForm">
+        <label for="redressalApplicantName">
+            Name of Applicant
+        </label>
+        <input
+        type="text"
+        id="redressalApplicantName"
+        name="applicant_name"
+        maxlength="120"
+        required
+        placeholder="Enter Applicant Name">
+        <label for="redressalAccessCode">
+            Access Code
+        </label>
+        <input
+        type="text"
+        id="redressalAccessCode"
+        name="access_code"
+        maxlength="100"
+        required
+        placeholder="Enter Access Code">
+        <label for="redressalJuridiction">
+            Juridiction
+        </label>
+        <select
+        id="redressalJuridiction"
+        name="juridiction" required>
+       <option value="">Select Juridiction</option>
+       <option value="inter_community">Inter-Community</option>
+       <option value="inter_district">Inter-District</option>
+       <option value="inter_state">Inter-State / Province / Region</option>
+       <option value="inter_nation">Inter-Nation</option>
+       <option value="international">International</option>
+    </select>
+    <label for="redressalSubjectType">
+        Subject Type
+    </label>
+    <select
+    id="redressalSubjectType"
+    name="subject_type" required>
+   <option value="">Select Subject Type</option>
+   <option value="application">Application</option>
+   <option value="complaint">Complaint</option>
+   </select>
+   <label for="redressalSubject">Subject</label>
+   <input
+   type="text"
+   id="redressalSubject"
+   name="subject"
+   maxlength="250"
+   required
+   placeholder="Enter Subject">
+   <label for="redressalDescription">
+    Description
+   </label>
+   <textarea
+   id="redressalDescription"
+   name="description"
+   rows="7"
+   maxlength="5000"
+   required
+   placeholder="Describe your application or complaint"></textarea>
+   <div class="redressal-otp-section">
+    <button
+    type="sendRedressalOtpButton">
+     Send OTP
+</button>
+<label for="redressalOtp">
+    Submit OTP
+</label>
+<input
+type="text"
+id="redressalOtp"
+name="otp"
+maxlength="6"
+inputmode="numeric"
+autocomplete="one-time-code"
+placeholder="Enter OTP">
+   </div>
+   <button
+   type="submit"
+   id="submitRedressalButton">Submit</button>
+    </form>
+    <div
+    id="publicRedressalOutput"
+    class="card"
+    aria-live="polite">
+</div>
+  </section>
+<!--------------KNOWLEDGE / EXPERIENCE SHARING---------->
+  <section id="knowledgeExperience" class="view">
+    <h2>Knowledge / Experience Sharing</h2>
+    <div class="info-box">
+        <p>
+            <strong>Information becomes knowledge</strong> when it can be verified, questioned, modified and improved.
+        </p>
+        <p>
+            Knowledge can generate resources and technology, which can create conditions for further knowledge generation and wider availability of resources.
+        </p>
+        <p>
+            Raw facts such as numbers, words and symbols become meaningfull through verification, experiment, analysis, questioning, modification and improvement.
+        </p>
+        <p>
+            <strong>Knowledge is also generated through experience.</strong>
+        </p>
+        <p>
+            Please do not intentionally submit false or misleading information.
+        </p>
+        <p>
+            <strong>
+            Please share knowledge and experience for a better world.
+        </strong>
+        </p>
+    </div>
+    <form id="knowledgeExperienceForm">
+        <label for="knowledgeName">1. Name</label>
+        <input
+        type="text"
+        id="knowledgeName"
+        name="name"
+        maxlength="120"
+        required
+        placeholder="Enter your name">
+        <label for="knowledgeAccessCode">2. Access Code</label>
+        <input
+        type="text"
+        id="knowledgeAccessCode"
+        name="access_code"
+        maxlength="100"
+        required
+        placeholder="Enter Access Code">
+        <label for="knowledgeCategory">3. Category</label>
+        <select
+        id="knowledgeCategory"
+        name="category" required>
+       <option value="">Select Category</option>
+       <option value="Individual">Individual</option>
+       <option value="Expert">Expert</option>
+       <option value="Institution">Institution</option>
+    </select>
+<label for="knowledgeSubject">4. Subject</label>
+<select
+id="knowledgeSubject"
+name="subject" required>
+  <option value="">Select Subject</option>
+  <option value="Agriculture">Agriculture</option>
+  <option value="Veterinary and Husbandry">Veterinary and Husbandry</option>
+  <option value="Eduction and Training">Eduction and Training</option>
+  <option value="Health">Health</option>
+  <option value="Computer Science">Computer Science</option>
+  <option value="Design and Architecture">Design and Architecture</option>
+  <option value="Industrial Product">Industrial Product</option>
+  <option value="Energy">Energy</option>
+  <option value="Economics">Economics</option>
+  <option value="Construction">Construction</option>
+  <option value="Environment">Environment</option>
+  <option value="Engineering">Engineering</option>
+  <option value="Fishery and Fishing">Fishery and Fishing</option>
+  <option value="Arts and Music">Arts and Music</option>
+  <option value="Other">Other</option>
+</select>
+<label for="knowledgeDescription">
+    5. Short Description / Experience
+</label>
+<textarea
+id="knowledgeDescription"
+name="description"
+rows="6"
+maxlength="5000"
+required
+placeholder="Describe the knowledge, experience, method, observation, improvement or idea...">
+</textarea>
+<label for="knowledgePdf">
+    6. Upload PDF / Document
+</label>
+<input
+type="file"
+id="knowledgePdf"
+name="pdf"
+accept=".pdf, .doc, .docx, .txt">
+<small>
+    PDF or supported document format.
+</small>
+<label for="knowledgeVideo">
+    7. Upload Video
+</label>
+<input
+type="file"
+id="knowledgeVideo"
+name="video"
+accept="video/*">
+<small>
+    Upload a video demonstrating knowledge, experiment, process, skill or practical work.
+</small>
+<button
+type="submit"
+id="knowledgeSubmitButton">Submit</button>
+    </form>
+    <div
+    id="knowledgeExperienceResult"
+    class="result-box"
+    aria-live="polite">
+</div>
+  </section>
+<!--------------------VERIFICATION---------------->
+   <section id="verification" class="view">
+    <h2>Verification</h2>
+    <div class="info-box">
+        <p>
+            Verification is designed to maintain accuracy, accountability, technical verification and constructive resolution.
+        </p>
+        <p>
+            Coordinator performs field-level verification and submits evidence. Authorised Supervisor performs review and final verification/authorization.
+        </p>
+    </div>
+    <!--ROLE SELECTION-->
+    <div
+    id="verificationRoleSelection"
+    class="card">
+  <h3>Select Verification Authority</h3>
+  <button
+  type="button"
+  id="openCoordinatorVerificationBtn">Coordinator</button>
+  <button
+  type="button"
+  id="openSupervisorVerificationBtn">Authorised Supervisor</button>
+</div>
+<!--COORDINATOR VERIFICATION-->
+<div
+id="coordinatorVerification"
+class="card hidden">
+  <h3>Coordinator Verification</h3>
+  <form
+  id="coordinatorVerificationLoginForm">
+     <label for="verificationCoordinatorCode">Coordinator Code</label>
+     <input
+     type="text"
+     id="verificationCoordinatorCode"
+     placeholder="Enter Coordinator Code" required>
+     <button
+     type="button"
+     id="sendCoordinatorVerificationOtpBtn">Send OTP</button>
+     <label for="verificationCoordinatorOtp">Submit OTP</label>
+     <input
+     type="text"
+     id="verificationCoordinatorOtp"
+     maxlength="6"
+     inputmode="numeric"
+     placeholder="Enter OTP">
+     <button
+     type="button"
+     id="verifyCoordinatorVerificationOtpBtn">Verify OTP</button>
+     <p
+     id="coordinatorVerificationLoginResult"></p>
+</form>
+<!---COORDINATOR SEARCH--->
+<div
+id="coordinatorVerificationSearch"
+class="hidden">
+<h3>Verification Code</h3>
+<p>
+    Enter one of the following: Access Code / Project Code / Knowledge Code/ Application Code / Complaint Code
+</p>
+<form
+id="coordinatorVerificationSearchForm">
+   <label for="coordinatorVerificationTargetCode">Target Code</label>
+   <input
+   type="text"
+   id="coordinatorVerificationTargetCode"
+   placeholder="Enter target code" required>
+   <button
+   type="submit">Search</button>
+</form>
+<div
+id="coordinatorVerificationTargetDetails"
+class="card"></div>
+<div
+id="coordinatorVerificationAction"
+class="hidden">
+ <h3>Field Verification</h3>
+ <label for="coordinatorVerificationStatus">Verification Status</label>
+ <select
+ id="coordinatorVerificationStatus">
+  <option value="">Select Status</option>
+  <option value="verified">Verified</option>
+  <option value="not_verified">Not Verified</option>
+  <option value="needs_reverification">Needs Re-verification</option>
+</select>
+<label for="coordinatorInformationStatus">Information Status</label>
+<select
+id="coordinatorInformationStatus">
+<option value="">Select Information Status</option>
+<option value="supported">Supported / Evidence Available</option>
+<option value="partially_supported">Partially Supported</option>
+<option value="unsupported">Incorrect / Unsupported Information</option>
+<option value="requires_review">Requires Further Review</option>
+</select>
+<label for="coordinatorFrictionCategory">Constructive Friction Category</label>
+<select
+id="coordinatorFrictionCategory">
+<option value="">Select Category</option>
+<option value="information_gap">Information Gap</option>
+<option value="technical_difference">Technical Difference</option>
+<option value="resource_difference">Resource Difference</option>
+<option value="interest_difference">Interest Difference</option>
+<option value="procedural_issue">Procedural Issue</option>
+<option value="dispute">Dispute</option>
+<option value="none">No Significant Friction</option>
+</select>
+<lebal for="coordinatorEvidenceReport">Evidence / Field Report</lebal>
+<textarea
+id="coordinatorEvidenceReport"
+rows="7"
+maxlength="5000"
+placeholder="Describe field observation, evidence and verification finding..."></textarea>
+<label for="coordinatorVerificationDate">Verification Date</label>
+<input
+type="date"
+id="coordinationVerificationDate">
+<button
+type="button"
+id="submitCoordinatorVerificationBtn">Submit Field Verification</button>
+<div
+id="coordinatorVerificationResult"
+class="result-box"></div>
+</div>
+</div>
+</div>
+<!--AUTHORISED SUPERVISOR VERIFICATION-->
+<div
+id="supervisorVerification"
+class="card hidden">
+<h3>Authorised Supervisor Verification</h3>
+<form
+id="supervisorVerificationLoginForm">
+<label for="verificationSupervisorCode">
+    Authorised Supervisor Code
+</label>
+<input
+type="text"
+id="verificationSupervisorCode"
+placeholder="Enter Supervisor Code" required>
+<button
+type="button"
+id="sendSupervisorVerificationOtpBtn">
+Send OTP
+</button>
+<label for="verificationSupervisorOtp">
+    Submit OTP
+</label>
+<input
+type="text"
+id="verificationSupervisorOtp"
+maxlength="6"
+inputmode="numeric"
+placeholder="Enter OTP">
+<button
+type="button"
+id="verifySupervisorVerificationOtpBtn">
+   Verify otp
+   </button>
+   <p
+   id="supervisorVerificationLoginResult"></p>
+</form>
+<div
+id="supervisorVerificationDashboard"
+class="hidden">
+<h3>Supervisor Review</h3>
+<label for="supervisorTargetCode">
+    Target Code
+</label>
+<input
+type="text"
+id="supervisorTargetCode"
+placeholder="Enter Access/ Project / Knowlwdge / Application / Complaint Code">
+<button
+type="button"
+id="supervisorSearchVerificationBtn">
+  Search Verification Record
+</button>
+<div
+id="supervisorVerificationDetails"
+class="card"></div>
+<label for="supervisorVerificationStatus">
+    Final Verification Status
+</label>
+<select
+id="supervisorVerificationStatus">
+ <option value="">Select Status</option>
+ <option value="verified">Verified</option>
+ <option value="not_verified">Not Verified</option>
+ <option value="needs_reverification">Needs Re-verification</option>
+</select>
+<label for="supervisorInformationStatus">
+    Information Status
+</label>
+<select
+id="supervisorInformationStatus">
+<option value="">Select Information Status</option>
+<option value="supported">Supported / Evidence Available</option>
+<option value="partially_supported">Partially Supported</option>
+<option value="unsupported">Incorrect / Unsupported Information</option>
+<option value="requires_review">Requires Further Review</option>
+</select>
+<label for="supervisorFrictionCategory">
+    Constrictive Friction Category
+</label>
+<select
+id="supervisorFrictionCategory">
+<option value="">Select Category</option>
+<option value="information_gap">Information Gap</option>
+<option value="technical_difference">Technical Difference</option>
+<option value="resource_difference">Resource Difference</option>
+<option value="interest_difference">Interest Difference</option>
+<option value="procedural_issue">Procedural Issue</option>
+<option value="dispute">Dispute</option>
+<option value="none">No Significant Friction</option>
+</select>
+<label for="supervisorReviewReport">
+    Supervisor Review / Decision
+</label>
+<textarea
+id="supervisorReviewReport"
+rows="7"
+maxlength="5000"
+placeholder="Enter review finding, evidence assessment and decision..."></textarea>
+<button
+type="button"
+id="submitSupervisorVerificationBtn">Submit Final Verification</button>
+<div
+id="supervisorVerificationResult"
+class="result-box"></div>
+</div>
+</div>
+<div class="info-box">
+    <h3>Verification Status</h3>
+    <p>
+        <strong>Verified:</strong>
+        Available evidence supports the submitted information within the scope of verification.
+    </p>
+    <p>
+        <strong>Not Verified:</strong>
+        Verification could not establish the submitted claim.
+    </p>
+    <p>
+        <strong>Needs Re-verification:</strong>
+        Additional evidence, correction or future review is required.
+    </p>
+    <p>
+        Verification does not automatically guarantee legal, financial, or regulatory compliance unless specifically verified.
+    </p>
+</div>
+   </section>
+<!-------------RULE & REGULATION--------->
+<section id="ruleRegulation" class="view">
+    <h2> Rule & Regulation</h2>
+    <div class="card">
+        <h3>SAMATA SOLUTION</h3>
+        <h4> RULE & REGULATION -- DRAFT V2.0</h4>
+        <p>
+            SAMATA SOLUTION is base on the principle of
+            <strong>Dignified Collaboration</strong>
+        </p>
+        <p>
+            SAMATA SOLUTION is designed as a global social marketing and coodination system for connecting people, Knowledge, Skills, experience, projects, services, Resources and social responsibitity.
+        </p>
+        <p>
+            The System is intended to promote transparency, Accountability, participation, Knowledge flow, responsible Resource management, social equality and dignified cooperation.
+        </p>
+        <p>
+            SAMATA SOLUTION shall respect the applicable laws, regulations, rights, and legitimate authorities of every country and juridiction in which its activities are conducted.
+        </p>
+        <!--1-->
+        <h4>1. Fundamental Principle</h4>
+        <p>
+            The fundamental principle of SAMATA SOLUTION is
+            <strong>Dignified collaboration</strong>
+        </p>
+        <p>
+            Every participating member has responsibitity toward the system and toward other members.
+        </p>
+        <p>
+            Constructive Friction shall be encouraged as a mechanism for questioning, verification, correction, learning, improvement and responsible cooperation.
+        </p>
+        <p>
+            Knowledge, skill, and experience should continously flow among participants so that the system does not become dependent on permanent knowledge or power concentration.
+        </p>
+<!--2-->
+<h4>2. Nature of SAMATA SOLUTION</h4>
+<p>
+    SAMATA SOLUTION is a social marketing and coordination system. It is not intended to be described as a political party, Government authority or compulsory social Institution.
+</p>
+<p>
+    The system connects:
+</p>
+<ul>
+    <li>Users</li>
+    <Li>Workers</Li>
+    <li>Experts</li>
+    <li>Owners</li>
+    <li>Projects</li>
+    <li>Services</li>
+    <li>Knowledge</li>
+    <li>Skills</li>
+    <li>Resources</li>
+    <li>Social responsibitity</li>
+</ul>
+<!--3-->
+<h4>3. Participation</h4>
+<p>
+    Workers, farmers, experts, doctors, engineers, scientists, economists, business persns, government officers, researchers, research institutions, public representatives and other eligible participants may register according to applicable rules.
+    </p>
+<p>
+    A registered participant may obtain a User/ Access Code and may, according to eligibility and system rules.
+</p>
+<ul>
+    <li>Seek livelihood opportunities</li>
+    <li>Create or participate in Projects</li>
+    <li>Recruit or seek Workers</li>
+    <li>Offer Skills</li>
+    <li>Share Experience</li>
+    <li>Provide Services</li>
+    <li>Apply to become a Coordinator</li>
+    <li>Participate in social and economic coordination</li>
+</ul>
+<!--4-->
+<h4>4.Coordinator -- System Commission Agent</h4>
+<p>
+    A Coordinator is an authorised system participant who may work as a <strong>Commission Agent</strong> within the approved scope of SAMATA SOLUTION.
+</p>
+<p>
+    Coordinator responsibitities may include:
+</p>
+<ul>
+    <li>User Verification</li>
+    <li>Project Verification</li>
+    <li>Connecting Users with Projects and Services</li>
+    <li>Supporting Job Pool activities</li>
+    <li>Knowledge and Skill flow</li>
+    <li>Service coordination</li>
+    <li>Social and economic coordination</li>
+    <li>Other responsibitities authorised by the system</li>
+</ul>
+<p>
+    A coordinator shall not exercise unauthorised power over Users, Projects, resources, transaction or administratative decisions.
+</p>
+<!--5-->
+<h4>5. Registration Validity and Renewal</h4>
+<p>
+    Registration or appointment validity for responsible system roles may normally be limited to three months. subject to renewal.
+</p>
+<p>
+    This my apply to Coordinators, Authorised Supervisor and other designated responsible positions according to the applicable administratative rules.
+</p>
+<p>
+    Ordinary User registration may remain avaible without compulsory three-month renewal where the system determines that renewal is unnecessary.
+</p>
+<p>
+    A Coordinator may who wishes to leave the role may provide prior notice, preferably up to two months where Practical, and may choose not to renew the Coordinator role.
+</p>
+<!--6-->
+<h4>6. Community -- Starting Operational Level</h4>
+<p>
+    The Community is the starting operational level of the SAMATA SOLUTION structure.
+</p>
+<p>
+    A Community may normally be designed for an area containing approximately 15,000 to 20,000 people(Age-18+), subject to geographical, administrative, social and practical conditions.
+</p>
+<!--7-->
+<h4>7. Formation of Community Coordination</h4>
+<p>
+    Eligible Users may express their willingness to serve as Coordinators through the system.
+</p>
+<p>
+    During the initial development stage, the SAHOJOGITA/SAMATA architecture may support the formation of approximately 15-20 Coordinators or another number according to actual Community requirements.
+</p>
+<p>
+    Each coordinator shall receive a unique Coordinator Code.
+</p>
+<p>
+    One eligible Coordinator may be designed as an <strong>Authorised Supervisor</strong> for the Community according to the applicable selection and verification process.
+</p>
+<!--8-->
+<h4> Community Code</h4>
+<p>
+    Every Community shall have a unique Community Code.
+</p>
+<p>
+    During the initial system stage. the Community Code may be generated and managed by the authorised SAMATA architecture or administration.
+</p>
+<!--9-->
+<h4>Community Planing, Development and Dispute Resolution Team </h4>
+<p>
+The Community may establish a participatory Planing, Development and Dispute Resolution Team.
+</p>
+<ul>
+    <li>
+        <strong>Authorised Supervisor:</strong> Member Secretary -- normally one-year responsibility, with rotational participation among eligible Coordinators.
+    </li>
+    <li>
+        <strong>Chairman:</strong> Coordinator -- normally six-month rotational responsibility.
+    </li>
+    <li>
+        <strong>Two Local Users:</strong> normally four-month rotational participation.
+    </li>
+    <li>
+        <strong>One Guest User:</strong> normally four-month participation from another area while working or participating within the Community.
+    </li>
+</ul>
+<p>
+    Rotation is intended to reduce concentration of authority and increase accountability, participation and continuity.
+</p>
+<!--10-->
+    </div>
+</section>
+        </main>
+        <footer>
+            SAMATA SOLUTION -- Primary Pilot Version
+        </footer>
+        <script
+        src="app.js">
+    </script>
+    </body>
+</html>
