@@ -1,0 +1,141 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f7f8;
+    color: #182026
+}
+header {
+    background: #ffffff;
+    border-bottom: 1px solid #ddd;
+    padding: 14px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #182026;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 24px;
+}
+h1 {
+    font-size: 20px;
+    margin: 0;
+}
+.brand p {
+    margin: 2px 0;
+    color: #667;
+}
+nav {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap
+}
+button {
+    border: 1px solid #bbb;
+    background: #ffffff;
+    border-radius: 7px;
+    padding: 9px 13px;
+    cursor: pointer;
+}
+button:hover {
+    background: #eeeeee
+}
+main {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 0 18px;
+}
+.view {
+    display: none;
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #ddd
+}
+.view.active {
+    display: block;
+}
+form {
+    display: grid;
+    gap: 10px;
+    max-width: 600px;
+}
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #bbb;
+    border-radius: 7px;
+    font: inherit;
+}
+form button {
+    background: #182026;
+    color: #ffffff;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(150px, 1fr)
+    );
+    gap: 12px;
+    margin: 20px 0;
+}
+.card {
+    padding: 18px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: #fafafa;
+}
+.card-strong {
+    display: block;
+    font-size: 26px;
+}
+.project {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 15px;
+    margin: 12px 0;
+}
+.project h3 {
+    margin-top: 0;
+}
+.cycle {
+    padding: 18px;
+    border-left: 4px solid #555;
+    background: #f7f7f7;
+}
+.cycle span {
+    display: block;
+    margin-top: 8px;
+}
+.result {
+    font-weight: bold;
+}
+.error {
+    color: #a00;
+}
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #667;
+}
+/*-----Hidden UI Panels--------*/
+.hidden {
+    display: none !important;
+}
