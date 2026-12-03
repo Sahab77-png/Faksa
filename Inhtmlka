@@ -1,0 +1,705 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#18352f">
+  <title>SAMATA SOLUTION | Dignified Collaboration</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+<header class="site-header">
+
+  <div class="brand">
+    <div class="logo">S</div>
+
+    <div>
+      <h1>SAMATA SOLUTION</h1>
+      <p>Dignified Collaboration</p>
+    </div>
+  </div>
+
+  <nav>
+    <button data-view="home">Home</button>
+    <button data-view="register">Register</button>
+    <button data-view="projects">Projects</button>
+    <button data-view="dashboard">Dashboard</button>
+    <button data-view="admin">Admin</button>
+    <button data-view="verification">Verification</button>
+    <button data-view="redressal">Public Redressal</button>
+    <button data-view="knowledge">Knowledge &amp; Skill</button>
+    <button data-view="rules">Rule &amp; Regulation</button>
+  </nav>
+
+</header>
+
+<main>
+
+  <!-- HOME -->
+
+  <section id="home" class="view active">
+
+    <p class="eyebrow">
+      A practical pathway for SAHOJOGITA SOCIAL SYSTEM
+    </p>
+
+    <h2>Trust. Accountability. Resource Balance.</h2>
+
+    <p>
+      SAMATA SOLUTION is a social coordination and
+      marketing model designed to connect people who
+      can offer services, knowledge and resources with
+      people who need them.
+    </p>
+
+    <div class="cards" id="stats">
+
+      <article class="card">
+        <strong id="statUsers">—</strong>
+        <span>Users</span>
+      </article>
+
+      <article class="card">
+        <strong id="statProjects">—</strong>
+        <span>Projects</span>
+      </article>
+
+      <article class="card">
+        <strong id="statApplications">—</strong>
+        <span>Applications</span>
+      </article>
+
+      <article class="card">
+        <strong id="statTransactions">—</strong>
+        <span>Transactions</span>
+      </article>
+
+    </div>
+
+    <h3>Positive collaboration cycle</h3>
+
+    <p class="cycle">
+      Identify needs → Connect abilities →
+      Verify responsibly → Collaborate with dignity →
+      Review and improve
+    </p>
+
+  </section>
+
+  <!-- REGISTRATION -->
+
+  <section id="register" class="view">
+
+    <h2>User Registration</h2>
+
+    <form id="sendOtpForm">
+
+      <label>
+        Phone number
+        <input
+          name="phone"
+          id="regPhone"
+          required
+        >
+      </label>
+
+      <button type="submit">Send OTP</button>
+
+    </form>
+
+    <form id="verifyOtpForm">
+
+      <label>
+        OTP
+        <input
+          name="otp"
+          required
+          inputmode="numeric"
+        >
+      </label>
+
+      <button type="submit">Verify phone</button>
+
+    </form>
+
+    <p id="otpMessage" class="message"></p>
+
+    <form id="registerForm">
+
+      <label>
+        Full name
+        <input
+          name="full_name"
+          required
+          maxlength="120"
+        >
+      </label>
+
+      <label>
+        Address
+        <textarea name="address" rows="2"></textarea>
+      </label>
+
+      <label>
+        What do you need?
+        <textarea name="need" rows="2"></textarea>
+      </label>
+
+      <label>
+        What can you offer?
+        <textarea name="can_offer" rows="2"></textarea>
+      </label>
+
+      <button type="submit">
+        Complete Registration
+      </button>
+
+    </form>
+
+    <p id="registerMessage" class="message"></p>
+
+  </section>
+
+  <!-- PROJECTS -->
+
+  <section id="projects" class="view">
+
+    <div class="section-head">
+      <h2>Projects</h2>
+      <button id="refreshProjects">Refresh</button>
+    </div>
+
+    <form id="projectForm">
+
+      <h3>Create a project</h3>
+
+      <label>
+        Your Access Code
+        <input name="creator_code" required>
+      </label>
+
+      <label>
+        Project title
+        <input name="title" required>
+      </label>
+
+      <label>
+        Type
+        <select name="type">
+          <option>Private</option>
+          <option>Community</option>
+          <option>Public</option>
+        </select>
+      </label>
+
+      <label>
+        Location
+        <input name="location">
+      </label>
+
+      <label>
+        Budget
+        <input
+          name="budget"
+          type="number"
+          min="0"
+          step="0.01"
+        >
+      </label>
+
+      <label>
+        Description
+        <textarea name="description"></textarea>
+      </label>
+
+      <button type="submit">Create project</button>
+
+    </form>
+
+    <p id="projectMessage" class="message"></p>
+
+    <div id="projectList"></div>
+
+  </section>
+
+  <!-- USER DASHBOARD -->
+
+  <section id="dashboard" class="view">
+
+    <h2>User Dashboard</h2>
+
+    <form id="dashboardForm">
+
+      <label>
+        Access Code
+        <input name="access_code" required>
+      </label>
+
+      <button type="submit">Open dashboard</button>
+
+    </form>
+
+    <div id="dashboardResult"></div>
+
+  </section>
+
+  <!-- ADMIN -->
+
+  <section id="admin" class="view">
+
+    <h2>Admin Login</h2>
+
+    <form id="adminSendOtpForm">
+
+      <label>
+        Admin Code
+        <input
+          name="admin_code"
+          required
+          placeholder="ADM-001"
+        >
+      </label>
+
+      <button type="submit">Send admin OTP</button>
+
+    </form>
+
+    <form id="adminVerifyForm">
+
+      <label>
+        OTP
+        <input
+          name="otp"
+          required
+          inputmode="numeric"
+        >
+      </label>
+
+      <button type="submit">Verify and login</button>
+
+    </form>
+
+    <p id="adminMessage" class="message"></p>
+
+    <div id="adminWorkspace" class="hidden">
+
+      <div class="section-head">
+
+        <div>
+          <h3 id="adminWelcome">Admin Portal</h3>
+          <p id="adminLevel"></p>
+        </div>
+
+        <button id="adminLogout">Logout</button>
+
+      </div>
+
+      <div class="portal-tabs">
+
+        <button data-admin-panel="community">
+          Community Admin
+        </button>
+
+        <button data-admin-panel="district">
+          District Admin
+        </button>
+
+        <button data-admin-panel="state">
+          State Admin
+        </button>
+
+        <button data-admin-panel="national">
+          National Admin
+        </button>
+
+        <button data-admin-panel="international">
+          International Admin
+        </button>
+
+        <button data-admin-panel="renewal">
+          Renewal
+        </button>
+
+        <button data-admin-panel="management">
+          Management
+        </button>
+
+        <button data-admin-panel="audit">
+          Audit Logs
+        </button>
+
+      </div>
+
+      <!-- COMMUNITY ADMIN -->
+
+      <section id="panel-community" class="admin-panel">
+
+        <h3>Community Administration</h3>
+
+        <form id="communityForm">
+
+          <label>
+            Community name
+            <input name="community_name" required>
+          </label>
+
+          <label>
+            Location
+            <input name="location">
+          </label>
+
+          <label>
+            Population
+            <input
+              name="population"
+              type="number"
+              min="0"
+            >
+          </label>
+
+          <button type="submit">Create community</button>
+
+        </form>
+
+        <p id="communityMessage" class="message"></p>
+
+        <div id="communityList"></div>
+
+      </section>
+
+      <!-- DISTRICT ADMIN -->
+
+      <section
+        id="panel-district"
+        class="admin-panel hidden"
+      >
+
+        <h3>District Admin</h3>
+
+        <p>
+          District administrators are linked through
+          the relevant Community and District codes.
+        </p>
+
+        <div id="districtInfo"></div>
+
+      </section>
+
+      <!-- STATE ADMIN -->
+
+      <section
+        id="panel-state"
+        class="admin-panel hidden"
+      >
+
+        <h3>State Admin</h3>
+
+        <p>
+          State administration receives district-level
+          links and records.
+        </p>
+
+      </section>
+
+      <!-- NATIONAL ADMIN -->
+
+      <section
+        id="panel-national"
+        class="admin-panel hidden"
+      >
+
+        <h3>National Admin</h3>
+
+        <p>
+          National administration receives state-level
+          links and records.
+        </p>
+
+      </section>
+
+      <!-- INTERNATIONAL ADMIN -->
+
+      <section
+        id="panel-international"
+        class="admin-panel hidden"
+      >
+
+        <h3>International Admin</h3>
+
+        <p>
+          International administration coordinates
+          national-level links.
+        </p>
+
+      </section>
+
+      <!-- RENEWAL -->
+
+      <section
+        id="panel-renewal"
+        class="admin-panel hidden"
+      >
+
+        <h3>Renewal Management</h3>
+
+        <p>
+          User renewal: Coordinator.
+          Coordinator renewal: Admin / System Admin.
+          Authorised Supervisor renewal: Community Mentor
+          (Member Secretary of Community Management).
+        </p>
+
+        <form id="renewalForm">
+
+          <label>
+            Subject type
+
+            <select name="subject_type">
+              <option value="User">User</option>
+              <option value="Coordinator">Coordinator</option>
+              <option value="Supervisor">
+                Authorised Supervisor
+              </option>
+            </select>
+
+          </label>
+
+          <label>
+            Access / Coordinator / Supervisor Code
+            <input name="subject_code" required>
+          </label>
+
+          <label>
+            Renewal period
+
+            <select name="months">
+              <option value="3">3 months</option>
+              <option value="6">6 months</option>
+              <option value="12">12 months</option>
+            </select>
+
+          </label>
+
+          <label>
+            Remarks
+            <textarea name="remarks"></textarea>
+          </label>
+
+          <button type="submit">Submit renewal</button>
+
+        </form>
+
+        <p id="renewalMessage" class="message"></p>
+
+      </section>
+
+      <!-- MANAGEMENT -->
+
+      <section
+        id="panel-management"
+        class="admin-panel hidden"
+      >
+
+        <h3>Create Admin / Coordinator / Supervisor</h3>
+
+        <form id="createAdminForm">
+
+          <label>
+            Admin level
+
+            <select name="admin_level">
+              <option>Community</option>
+              <option>District</option>
+              <option>State</option>
+              <option>National</option>
+              <option>International</option>
+            </select>
+
+          </label>
+
+          <label>
+            Full name
+            <input name="full_name" required>
+          </label>
+
+          <label>
+            Phone
+            <input name="phone" required>
+          </label>
+
+          <label>
+            Community Code
+            <input name="community_code">
+          </label>
+
+          <label>
+            District Code
+            <input name="district_code">
+          </label>
+
+          <label>
+            State Code
+            <input name="state_code">
+          </label>
+
+          <label>
+            National Code
+            <input name="national_code">
+          </label>
+
+          <button type="submit">Create admin account</button>
+
+        </form>
+
+        <p id="createAdminMessage" class="message"></p>
+
+        <form id="coordinatorForm">
+
+          <h4>Register Coordinator</h4>
+
+          <label>
+            Full name
+            <input name="full_name" required>
+          </label>
+
+          <label>
+            Phone
+            <input name="phone" required>
+          </label>
+
+          <label>
+            Community Code
+            <input name="community_code" required>
+          </label>
+
+          <button type="submit">Create Coordinator</button>
+
+        </form>
+
+        <p id="coordinatorMessage" class="message"></p>
+
+        <form id="supervisorForm">
+
+          <h4>Authorise Supervisor</h4>
+
+          <label>
+            Full name
+            <input name="full_name" required>
+          </label>
+
+          <label>
+            Phone
+            <input name="phone" required>
+          </label>
+
+          <label>
+            Community Code
+            <input name="community_code" required>
+          </label>
+
+          <button type="submit">Authorise Supervisor</button>
+
+        </form>
+
+        <p id="supervisorMessage" class="message"></p>
+
+      </section>
+
+      <!-- AUDIT LOG -->
+
+      <section
+        id="panel-audit"
+        class="admin-panel hidden"
+      >
+
+        <h3>Admin Audit Logs</h3>
+
+        <button id="loadAudit">Load logs</button>
+
+        <pre id="auditList"></pre>
+
+      </section>
+
+    </div>
+
+  </section>
+
+  <!-- VERIFICATION -->
+
+  <section id="verification" class="view">
+
+    <h2>Verification</h2>
+
+    <p>
+      Coordinator performs field-level verification
+      and submits evidence. Authorised Supervisor
+      reviews the evidence and provides final
+      authorization.
+    </p>
+
+    <p class="muted">
+      The complete Coordinator and Supervisor
+      verification workflow will be connected
+      in the next implementation stage.
+    </p>
+
+  </section>
+
+  <!-- PUBLIC REDRESSAL -->
+
+  <section id="redressal" class="view">
+
+    <h2>Public Redressal</h2>
+
+    <p>
+      Community → Inter-Community → District →
+      Inter-District → State → Inter-State →
+      International.
+    </p>
+
+    <p class="muted">
+      Complaint submission and escalation workflow
+      will be added after the verification workflow.
+    </p>
+
+  </section>
+
+  <!-- KNOWLEDGE SHARING -->
+
+  <section id="knowledge" class="view">
+
+    <h2>Knowledge &amp; Skill Sharing</h2>
+
+    <p>
+      A space for sharing knowledge, experience,
+      skills and opportunities.
+    </p>
+
+  </section>
+
+  <!-- RULE AND REGULATION -->
+
+  <section id="rules" class="view">
+
+    <h2>Rule &amp; Regulation</h2>
+
+    <p class="muted">
+      Rules and regulations will be published here
+      after the framework is finalized.
+    </p>
+
+  </section>
+
+</main>
+
+<footer>
+  SAMATA SOLUTION · Dignified Collaboration
+</footer>
+
+<script src="/app.js" defer></script>
+
+</body>
+</html>
