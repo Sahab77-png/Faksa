@@ -1,0 +1,7 @@
+
+PORT=3000
+DB_FILE=database/samata.db
+NODE_ENV=development
+
+SAMATA_ADMIN_PHONE=
+SAMATA_ADMIN_NAME=SAMATA System Administrator
