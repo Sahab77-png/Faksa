@@ -1,0 +1,287 @@
+
+PRAGMA foreign_keys = ON;
+
+-- 1. USERS
+CREATE TABLE IF NOT EXISTS Users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    access_code TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    address TEXT,
+    role TEXT NOT NULL DEFAULT 'Citizen',
+    need TEXT,
+    can_offer TEXT,
+    status TEXT NOT NULL DEFAULT 'Active',
+    valid_from TEXT,
+    valid_until TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_phone
+ON Users(phone);
+
+CREATE INDEX IF NOT EXISTS idx_users_role
+ON Users(role);
+
+-- 2. OTP VERIFICATION
+CREATE TABLE IF NOT EXISTS OTP_Verifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    phone TEXT NOT NULL,
+    otp_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    attempts INTEGER DEFAULT 0,
+    verified INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_phone
+ON OTP_Verifications(phone);
+
+-- 3. VERIFIED PHONES
+CREATE TABLE IF NOT EXISTS Verified_Phones (
+    phone TEXT PRIMARY KEY,
+    verified_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. COMMUNITIES
+CREATE TABLE IF NOT EXISTS Communities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_code TEXT NOT NULL UNIQUE,
+    community_name TEXT NOT NULL,
+    location TEXT,
+    population INTEGER,
+    status TEXT DEFAULT 'Active',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 5. ADMIN ACCOUNTS
+CREATE TABLE IF NOT EXISTS SAMATA_Admins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_code TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    admin_level TEXT NOT NULL CHECK (
+        admin_level IN (
+            'Community',
+            'District',
+            'State',
+            'National',
+            'International',
+            'System'
+        )
+    ),
+    parent_admin_code TEXT,
+    community_code TEXT,
+    district_code TEXT,
+    state_code TEXT,
+    national_code TEXT,
+    status TEXT DEFAULT 'Active',
+    valid_from TEXT,
+    valid_until TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (parent_admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_level
+ON SAMATA_Admins(admin_level);
+
+CREATE INDEX IF NOT EXISTS idx_admin_parent
+ON SAMATA_Admins(parent_admin_code);
+
+-- 6. DISTRICTS
+CREATE TABLE IF NOT EXISTS Districts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    district_code TEXT NOT NULL UNIQUE,
+    district_name TEXT NOT NULL,
+    state_code TEXT,
+    admin_code TEXT,
+    status TEXT DEFAULT 'Active',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+-- 7. STATES
+CREATE TABLE IF NOT EXISTS States (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    state_code TEXT NOT NULL UNIQUE,
+    state_name TEXT NOT NULL,
+    national_code TEXT,
+    admin_code TEXT,
+    status TEXT DEFAULT 'Active',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+-- 8. COORDINATORS
+CREATE TABLE IF NOT EXISTS Coordinators (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    coordinator_code TEXT NOT NULL UNIQUE,
+    access_code TEXT,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    community_code TEXT NOT NULL,
+    admin_code TEXT,
+    status TEXT DEFAULT 'Active',
+    valid_from TEXT,
+    valid_until TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (access_code)
+        REFERENCES Users(access_code),
+    FOREIGN KEY (community_code)
+        REFERENCES Communities(community_code),
+    FOREIGN KEY (admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coordinator_community
+ON Coordinators(community_code);
+
+-- 9. AUTHORISED SUPERVISORS
+CREATE TABLE IF NOT EXISTS Authorised_Supervisors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    supervisor_code TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    community_code TEXT NOT NULL,
+    mentor_admin_code TEXT,
+    status TEXT DEFAULT 'Active',
+    valid_from TEXT,
+    valid_until TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (community_code)
+        REFERENCES Communities(community_code),
+    FOREIGN KEY (mentor_admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+-- 10. PROJECTS
+CREATE TABLE IF NOT EXISTS Projects (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_code TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    type TEXT DEFAULT 'Private',
+    location TEXT,
+    latitude REAL,
+    longitude REAL,
+    budget REAL DEFAULT 0,
+    description TEXT,
+    creator_code TEXT NOT NULL,
+    status TEXT DEFAULT 'Active',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (creator_code)
+        REFERENCES Users(access_code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_projects_creator
+ON Projects(creator_code);
+
+-- 11. APPLICATIONS
+CREATE TABLE IF NOT EXISTS Applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_code TEXT NOT NULL,
+    applicant_code TEXT NOT NULL,
+    message TEXT,
+    status TEXT DEFAULT 'Pending',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (project_code)
+        REFERENCES Projects(project_code),
+    FOREIGN KEY (applicant_code)
+        REFERENCES Users(access_code)
+);
+
+-- 12. TRANSACTIONS
+CREATE TABLE IF NOT EXISTS Transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    transaction_code TEXT NOT NULL UNIQUE,
+    from_code TEXT,
+    to_code TEXT,
+    amount REAL DEFAULT 0,
+    description TEXT,
+    transaction_type TEXT DEFAULT 'Service',
+    coordinator_code TEXT,
+    supervisor_code TEXT,
+    samata_share REAL DEFAULT 0,
+    coordinator_commission REAL DEFAULT 0,
+    status TEXT DEFAULT 'Pending',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (from_code)
+        REFERENCES Users(access_code),
+    FOREIGN KEY (to_code)
+        REFERENCES Users(access_code),
+    FOREIGN KEY (coordinator_code)
+        REFERENCES Users(access_code),
+    FOREIGN KEY (supervisor_code)
+        REFERENCES Users(access_code)
+);
+
+-- 13. RENEWALS
+CREATE TABLE IF NOT EXISTS Renewals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    renewal_code TEXT NOT NULL UNIQUE,
+    subject_code TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    renewed_by_code TEXT NOT NULL,
+    previous_valid_until TEXT,
+    new_valid_until TEXT NOT NULL,
+    remarks TEXT,
+    status TEXT DEFAULT 'Approved',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_renewal_subject
+ON Renewals(subject_code);
+
+-- 14. PHYSICAL VERIFICATION
+CREATE TABLE IF NOT EXISTS Physical_Verification (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    verification_code TEXT NOT NULL UNIQUE,
+    subject_code TEXT NOT NULL,
+    coordinator_code TEXT NOT NULL,
+    evidence_report TEXT,
+    coordinator_status TEXT DEFAULT 'Pending',
+    supervisor_code TEXT,
+    supervisor_remarks TEXT,
+    supervisor_status TEXT DEFAULT 'Pending',
+    verified_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 15. ADMIN AUDIT LOGS
+CREATE TABLE IF NOT EXISTS Admin_Audit_Logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_code TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target_code TEXT,
+    details TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (admin_code)
+        REFERENCES SAMATA_Admins(admin_code)
+);
+
+-- 16. REDRESSALS
+CREATE TABLE IF NOT EXISTS Redressals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    complaint_code TEXT NOT NULL UNIQUE,
+    complainant_code TEXT NOT NULL,
+    community_code TEXT,
+    subject TEXT NOT NULL,
+    description TEXT NOT NULL,
+    current_level TEXT DEFAULT 'Community',
+    status TEXT DEFAULT 'Pending',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 17. KNOWLEDGE SHARING
+CREATE TABLE IF NOT EXISTS Knowledge_Sharing (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contribution_code TEXT NOT NULL UNIQUE,
+    contributor_code TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    category TEXT,
+    status TEXT DEFAULT 'Active',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
