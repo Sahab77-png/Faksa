@@ -1,0 +1,1527 @@
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const initSqlJs = require("sql.js");
+
+const ROOT = __dirname;
+
+// ======================================
+// LOAD ENVIRONMENT FILE
+// Supports .environment and .env
+// ======================================
+
+function loadEnvironment() {
+  const files = [
+    path.join(ROOT, ".environment"),
+    path.join(ROOT, ".env")
+  ];
+
+  for (const file of files) {
+    if (!fs.existsSync(file)) continue;
+
+    const content = fs.readFileSync(file, "utf8");
+
+    for (const line of content.split(/\r?\n/)) {
+      const trimmed = line.trim();
+
+      if (!trimmed || trimmed.startsWith("#")) continue;
+
+      const index = trimmed.indexOf("=");
+
+      if (index < 1) continue;
+
+      const key = trimmed.slice(0, index).trim();
+      let value = trimmed.slice(index + 1).trim();
+
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+
+      if (key && process.env[key] === undefined) {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+loadEnvironment();
+
+const PORT = Number(process.env.PORT || 3000);
+const PUBLIC_DIR = path.join(ROOT, "public");
+const DB_DIR = path.join(ROOT, "database");
+
+const DB_FILE = path.resolve(
+  ROOT,
+  process.env.DB_FILE || "database/samata.db"
+);
+
+const SCHEMA_FILE = path.join(DB_DIR, "schema.sql");
+
+const sessions = new Map();
+const otpCache = new Map();
+
+let db;
+
+// ======================================
+// GENERAL HELPERS
+// ======================================
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function addMonths(dateString, months) {
+  const date = new Date(`${dateString}T12:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return date.toISOString().slice(0, 10);
+}
+
+function code(prefix) {
+  return `${prefix}-${Date.now()
+    .toString(36)
+    .toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+function clean(value, max = 2000) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function one(sql, params = []) {
+  return query(sql, params)[0] || null;
+}
+
+function query(sql, params = []) {
+  const stmt = db.prepare(sql);
+
+  try {
+    stmt.bind(params);
+
+    const rows = [];
+
+    while (stmt.step()) {
+      rows.push(stmt.getAsObject());
+    }
+
+    return rows;
+  } finally {
+    stmt.free();
+  }
+}
+
+function run(sql, params = []) {
+  db.run(sql, params);
+  saveDb();
+
+  return db.getRowsModified();
+}
+
+function saveDb() {
+  fs.mkdirSync(path.dirname(DB_FILE), {
+    recursive: true
+  });
+
+  fs.writeFileSync(
+    DB_FILE,
+    Buffer.from(db.export())
+  );
+}
+
+function json(res, status, payload) {
+  const body = JSON.stringify(payload);
+
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "no-store"
+  });
+
+  res.end(body);
+}
+
+function send(res, status, body, type = "text/plain; charset=utf-8") {
+  res.writeHead(status, {
+    "Content-Type": type,
+    "X-Content-Type-Options": "nosniff"
+  });
+
+  res.end(body);
+}
+
+function parseBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+
+    req.on("data", chunk => {
+      raw += chunk;
+
+      if (raw.length > 1000000) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+      }
+    });
+
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error("Invalid JSON"));
+      }
+    });
+
+    req.on("error", reject);
+  });
+}
+
+function validPhone(phone) {
+  return /^[+0-9][0-9\s-]{7,18}$/.test(phone);
+}
+
+function hash(value) {
+  return crypto
+    .createHash("sha256")
+    .update(String(value))
+    .digest("hex");
+}
+
+// ======================================
+// DATABASE MIGRATION HELPERS
+// ======================================
+
+function tableExists(tableName) {
+  return !!one(
+    `SELECT name
+     FROM sqlite_master
+     WHERE type = 'table'
+     AND name = ?`,
+    [tableName]
+  );
+}
+
+function getColumns(tableName) {
+  if (!tableExists(tableName)) return [];
+
+  return query(
+    `PRAGMA table_info("${tableName}")`
+  ).map(column => column.name);
+}
+
+function addMissingColumns(tableName, definitions) {
+  if (!tableExists(tableName)) return;
+
+  const existing = getColumns(tableName);
+
+  for (const [columnName, definition] of definitions) {
+    if (!existing.includes(columnName)) {
+      db.run(
+        `ALTER TABLE "${tableName}"
+         ADD COLUMN "${columnName}" ${definition}`
+      );
+
+      console.log(
+        `Database migration: ${tableName}.${columnName} added`
+      );
+    }
+  }
+}
+
+function migrateDatabase() {
+  console.log("Checking database structure...");
+
+  // Older SAMATA_Admins compatibility
+  addMissingColumns("SAMATA_Admins", [
+    ["admin_level", "TEXT NOT NULL DEFAULT 'Community'"],
+    ["parent_admin_code", "TEXT"],
+    ["community_code", "TEXT"],
+    ["district_code", "TEXT"],
+    ["state_code", "TEXT"],
+    ["national_code", "TEXT"],
+    ["status", "TEXT DEFAULT 'Active'"],
+    ["valid_from", "TEXT"],
+    ["valid_until", "TEXT"]
+  ]);
+
+  // Older Users compatibility
+  addMissingColumns("Users", [
+    ["status", "TEXT DEFAULT 'Active'"],
+    ["valid_from", "TEXT"],
+    ["valid_until", "TEXT"],
+    ["need", "TEXT"],
+    ["can_offer", "TEXT"]
+  ]);
+
+  // Older Coordinators compatibility
+  addMissingColumns("Coordinators", [
+    ["access_code", "TEXT"],
+    ["community_code", "TEXT"],
+    ["admin_code", "TEXT"],
+    ["status", "TEXT DEFAULT 'Active'"],
+    ["valid_from", "TEXT"],
+    ["valid_until", "TEXT"]
+  ]);
+
+  // Older Supervisors compatibility
+  addMissingColumns("Authorised_Supervisors", [
+    ["community_code", "TEXT"],
+    ["mentor_admin_code", "TEXT"],
+    ["status", "TEXT DEFAULT 'Active'"],
+    ["valid_from", "TEXT"],
+    ["valid_until", "TEXT"]
+  ]);
+
+  // Older Projects compatibility
+  addMissingColumns("Projects", [
+    ["type", "TEXT DEFAULT 'Private'"],
+    ["location", "TEXT"],
+    ["latitude", "REAL"],
+    ["longitude", "REAL"],
+    ["budget", "REAL DEFAULT 0"],
+    ["description", "TEXT"],
+    ["status", "TEXT DEFAULT 'Active'"]
+  ]);
+
+  // Older Applications compatibility
+  addMissingColumns("Applications", [
+    ["message", "TEXT"],
+    ["status", "TEXT DEFAULT 'Pending'"]
+  ]);
+
+  saveDb();
+
+  console.log("Database migration check completed.");
+}
+
+// ======================================
+// SESSION AND ADMIN AUTHENTICATION
+// ======================================
+
+function requireSession(req) {
+  const token = req.headers.authorization?.replace(
+    /^Bearer\s+/i,
+    ""
+  );
+
+  return token ? sessions.get(token) || null : null;
+}
+
+function requireAdmin(req, res, allowed = []) {
+  const session = requireSession(req);
+
+  if (!session || session.kind !== "admin") {
+    json(res, 401, {
+      error: "Admin login required."
+    });
+
+    return null;
+  }
+
+  const admin = one(
+    `SELECT *
+     FROM SAMATA_Admins
+     WHERE admin_code = ?
+     AND status = 'Active'`,
+    [session.code]
+  );
+
+  if (!admin) {
+    json(res, 403, {
+      error: "Admin account is inactive."
+    });
+
+    return null;
+  }
+
+  if (
+    allowed.length &&
+    !allowed.includes(admin.admin_level) &&
+    admin.admin_level !== "System"
+  ) {
+    json(res, 403, {
+      error: "You do not have permission for this action."
+    });
+
+    return null;
+  }
+
+  return admin;
+}
+
+function createToken(data) {
+  const token = crypto.randomBytes(32).toString("hex");
+
+  sessions.set(token, data);
+
+  return token;
+}
+
+// ======================================
+// OTP
+// ======================================
+
+function sendOtp(phone, purpose) {
+  const otp = String(
+    crypto.randomInt(100000, 1000000)
+  );
+
+  otpCache.set(`${purpose}:${phone}`, {
+    otp,
+    expires: Date.now() + 5 * 60 * 1000,
+    attempts: 0
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    console.log(
+      `[DEVELOPMENT OTP] ${purpose} ${phone}: ${otp}`
+    );
+  }
+
+  return otp;
+}
+
+function verifyOtp(phone, otp, purpose) {
+  const key = `${purpose}:${phone}`;
+  const item = otpCache.get(key);
+
+  if (
+    !item ||
+    item.expires < Date.now() ||
+    item.attempts >= 5
+  ) {
+    return false;
+  }
+
+  item.attempts += 1;
+
+  if (item.otp !== String(otp)) {
+    return false;
+  }
+
+  otpCache.delete(key);
+
+  return true;
+}
+
+// ======================================
+// ADMIN AUDIT LOG
+// ======================================
+
+function audit(admin, action, target, details = "") {
+  run(
+    `INSERT INTO Admin_Audit_Logs
+     (admin_code, action, target_code, details)
+     VALUES (?, ?, ?, ?)`,
+    [
+      admin.admin_code,
+      action,
+      target || null,
+      details
+    ]
+  );
+}
+
+// ======================================
+// API ROUTES
+// ======================================
+
+async function api(req, res, url) {
+  const method = req.method;
+  const p = url.pathname;
+
+  // HEALTH CHECK
+
+  if (method === "GET" && p === "/api/health") {
+    return json(res, 200, {
+      ok: true,
+      version: "2.0.0"
+    });
+  }
+
+  // STATISTICS
+
+  if (method === "GET" && p === "/api/stats") {
+    return json(res, 200, {
+      users: one("SELECT COUNT(*) AS n FROM Users").n,
+      projects: one("SELECT COUNT(*) AS n FROM Projects").n,
+      applications: one("SELECT COUNT(*) AS n FROM Applications").n,
+      transactions: one("SELECT COUNT(*) AS n FROM Transactions").n
+    });
+  }
+
+  // PROJECT LIST
+
+  if (method === "GET" && p === "/api/projects") {
+    return json(
+      res,
+      200,
+      query(
+        `SELECT p.*, u.full_name AS creator_name
+         FROM Projects p
+         LEFT JOIN Users u
+         ON u.access_code = p.creator_code
+         WHERE p.status = 'Active'
+         ORDER BY p.id DESC`
+      )
+    );
+  }
+
+  // USER OTP
+
+  if (method === "POST" && p === "/api/send-otp") {
+    const b = await parseBody(req);
+    const phone = clean(b.phone, 25);
+
+    if (!validPhone(phone)) {
+      return json(res, 400, {
+        error: "Enter a valid phone number."
+      });
+    }
+
+    sendOtp(phone, "user");
+
+    return json(res, 200, {
+      ok: true,
+      message: "OTP generated. Check server terminal in development."
+    });
+  }
+
+  if (method === "POST" && p === "/api/verify-otp") {
+    const b = await parseBody(req);
+    const phone = clean(b.phone, 25);
+
+    if (!verifyOtp(phone, b.otp, "user")) {
+      return json(res, 400, {
+        error: "Invalid or expired OTP."
+      });
+    }
+
+    run(
+      `INSERT OR REPLACE INTO Verified_Phones
+       (phone, verified_at)
+       VALUES (?, CURRENT_TIMESTAMP)`,
+      [phone]
+    );
+
+    return json(res, 200, {
+      ok: true,
+      message: "Phone verified."
+    });
+  }
+
+  // USER REGISTRATION
+
+  if (method === "POST" && p === "/api/register") {
+    const b = await parseBody(req);
+
+    const name = clean(b.full_name, 120);
+    const phone = clean(b.phone, 25);
+
+    if (!name || !validPhone(phone)) {
+      return json(res, 400, {
+        error: "Name and valid phone are required."
+      });
+    }
+
+    const verified = one(
+      "SELECT phone FROM Verified_Phones WHERE phone = ?",
+      [phone]
+    );
+
+    if (!verified) {
+      return json(res, 403, {
+        error: "Verify your phone before registration."
+      });
+    }
+
+    if (one("SELECT id FROM Users WHERE phone = ?", [phone])) {
+      return json(res, 409, {
+        error: "This phone is already registered."
+      });
+    }
+
+    const accessCode = code("SAMATA");
+    const start = todayISO();
+    const end = addMonths(start, 3);
+
+    run(
+      `INSERT INTO Users
+       (
+         access_code,
+         full_name,
+         phone,
+         address,
+         role,
+         need,
+         can_offer,
+         status,
+         valid_from,
+         valid_until
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        accessCode,
+        name,
+        phone,
+        clean(b.address),
+        "Citizen",
+        clean(b.need),
+        clean(b.can_offer),
+        "Active",
+        start,
+        end
+      ]
+    );
+
+    run(
+      "DELETE FROM Verified_Phones WHERE phone = ?",
+      [phone]
+    );
+
+    return json(res, 201, {
+      ok: true,
+      access_code: accessCode,
+      message: "Registration successful."
+    });
+  }
+
+  // ADMIN SEND OTP
+
+  if (method === "POST" && p === "/api/admin/send-otp") {
+    const b = await parseBody(req);
+    const adminCode = clean(b.admin_code, 80);
+
+    const admin = one(
+      `SELECT *
+       FROM SAMATA_Admins
+       WHERE admin_code = ?
+       AND status = 'Active'`,
+      [adminCode]
+    );
+
+    if (!admin) {
+      return json(res, 404, {
+        error: "Active admin account not found."
+      });
+    }
+
+    sendOtp(admin.phone, `admin:${adminCode}`);
+
+    return json(res, 200, {
+      ok: true,
+      message: "OTP generated. Check server terminal in development."
+    });
+  }
+
+  // ADMIN VERIFY OTP
+
+  if (method === "POST" && p === "/api/admin/verify-otp") {
+    const b = await parseBody(req);
+    const adminCode = clean(b.admin_code, 80);
+
+    const admin = one(
+      `SELECT *
+       FROM SAMATA_Admins
+       WHERE admin_code = ?
+       AND status = 'Active'`,
+      [adminCode]
+    );
+
+    if (
+      !admin ||
+      !verifyOtp(
+        admin.phone,
+        b.otp,
+        `admin:${adminCode}`
+      )
+    ) {
+      return json(res, 401, {
+        error: "Invalid admin code or OTP."
+      });
+    }
+
+    const token = createToken({
+      kind: "admin",
+      code: admin.admin_code
+    });
+
+    return json(res, 200, {
+      ok: true,
+      token,
+      admin: {
+        admin_code: admin.admin_code,
+        full_name: admin.full_name,
+        admin_level: admin.admin_level
+      }
+    });
+  }
+
+  // ADMIN LOGOUT
+
+  if (method === "POST" && p === "/api/admin/logout") {
+    const token = req.headers.authorization?.replace(
+      /^Bearer\s+/i,
+      ""
+    );
+
+    if (token) sessions.delete(token);
+
+    return json(res, 200, {
+      ok: true
+    });
+  }
+
+  // ADMIN OVERVIEW
+
+  if (method === "GET" && p === "/api/admin/overview") {
+    const admin = requireAdmin(req, res);
+
+    if (!admin) return;
+
+    return json(res, 200, {
+      admin: {
+        admin_code: admin.admin_code,
+        admin_level: admin.admin_level,
+        full_name: admin.full_name
+      },
+      stats: {
+        users: one("SELECT COUNT(*) n FROM Users").n,
+        projects: one("SELECT COUNT(*) n FROM Projects").n,
+        coordinators: one("SELECT COUNT(*) n FROM Coordinators").n,
+        supervisors: one(
+          "SELECT COUNT(*) n FROM Authorised_Supervisors"
+        ).n
+      }
+    });
+  }
+
+  // COMMUNITY LIST
+
+  if (method === "GET" && p === "/api/admin/communities") {
+    if (
+      !requireAdmin(req, res, [
+        "Community",
+        "District",
+        "State",
+        "National",
+        "International"
+      ])
+    ) return;
+
+    return json(
+      res,
+      200,
+      query(
+        "SELECT * FROM Communities ORDER BY community_name"
+      )
+    );
+  }
+
+  // CREATE COMMUNITY
+
+  if (method === "POST" && p === "/api/admin/communities") {
+    const admin = requireAdmin(req, res, [
+      "System",
+      "District",
+      "State",
+      "National",
+      "International"
+    ]);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+    const name = clean(b.community_name, 120);
+
+    if (!name) {
+      return json(res, 400, {
+        error: "Community name is required."
+      });
+    }
+
+    const communityCode = code("COM");
+
+    run(
+      `INSERT INTO Communities
+       (community_code, community_name, location, population)
+       VALUES (?, ?, ?, ?)`,
+      [
+        communityCode,
+        name,
+        clean(b.location, 200),
+        Number(b.population) || null
+      ]
+    );
+
+    audit(admin, "CREATE_COMMUNITY", communityCode, name);
+
+    return json(res, 201, {
+      ok: true,
+      community_code: communityCode
+    });
+  }
+
+  // CREATE ADMIN
+
+  if (method === "POST" && p === "/api/admin/create-admin") {
+    const admin = requireAdmin(req, res, [
+      "System",
+      "International",
+      "National",
+      "State",
+      "District"
+    ]);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+
+    const levels = [
+      "Community",
+      "District",
+      "State",
+      "National",
+      "International"
+    ];
+
+    const level = clean(b.admin_level, 30);
+
+    if (!levels.includes(level)) {
+      return json(res, 400, {
+        error: "Invalid admin level."
+      });
+    }
+
+    const hierarchy = {
+      Community: ["District", "State", "National", "International"],
+      District: ["State", "National", "International"],
+      State: ["National", "International"],
+      National: ["International"],
+      International: []
+    };
+
+    if (
+      admin.admin_level !== "System" &&
+      !hierarchy[admin.admin_level]?.includes(level)
+    ) {
+      return json(res, 403, {
+        error: "Your admin level cannot create this level."
+      });
+    }
+
+    const name = clean(b.full_name, 120);
+    const phone = clean(b.phone, 25);
+
+    if (!name || !validPhone(phone)) {
+      return json(res, 400, {
+        error: "Name and valid phone are required."
+      });
+    }
+
+    const adminCode = code(level.toUpperCase());
+
+    run(
+      `INSERT INTO SAMATA_Admins
+       (
+         admin_code,
+         full_name,
+         phone,
+         admin_level,
+         parent_admin_code,
+         community_code,
+         district_code,
+         state_code,
+         national_code,
+         status,
+         valid_from,
+         valid_until
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?)`,
+      [
+        adminCode,
+        name,
+        phone,
+        level,
+        admin.admin_code,
+        clean(b.community_code, 80) || null,
+        clean(b.district_code, 80) || null,
+        clean(b.state_code, 80) || null,
+        clean(b.national_code, 80) || null,
+        todayISO(),
+        addMonths(todayISO(), 3)
+      ]
+    );
+
+    audit(admin, "CREATE_ADMIN", adminCode, level);
+
+    return json(res, 201, {
+      ok: true,
+      admin_code: adminCode
+    });
+  }
+
+  // CREATE COORDINATOR
+
+  if (method === "POST" && p === "/api/admin/coordinators") {
+    const admin = requireAdmin(req, res, [
+      "System",
+      "Community",
+      "District",
+      "State",
+      "National",
+      "International"
+    ]);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+
+    const name = clean(b.full_name, 120);
+    const phone = clean(b.phone, 25);
+    const community = clean(b.community_code, 80);
+
+    const communityExists = one(
+      `SELECT community_code
+       FROM Communities
+       WHERE community_code = ?
+       AND status = 'Active'`,
+      [community]
+    );
+
+    if (!name || !validPhone(phone) || !communityExists) {
+      return json(res, 400, {
+        error: "Valid name, phone and existing Community Code are required."
+      });
+    }
+
+    const coordinatorCode = code("COORD");
+
+    run(
+      `INSERT INTO Coordinators
+       (
+         coordinator_code,
+         full_name,
+         phone,
+         community_code,
+         admin_code,
+         status,
+         valid_from,
+         valid_until
+       )
+       VALUES (?, ?, ?, ?, ?, 'Active', ?, ?)`,
+      [
+        coordinatorCode,
+        name,
+        phone,
+        community,
+        admin.admin_code,
+        todayISO(),
+        addMonths(todayISO(), 3)
+      ]
+    );
+
+    audit(admin, "CREATE_COORDINATOR", coordinatorCode, community);
+
+    return json(res, 201, {
+      ok: true,
+      coordinator_code: coordinatorCode
+    });
+  }
+
+  // LIST COORDINATORS
+
+  if (method === "GET" && p === "/api/admin/coordinators") {
+    if (!requireAdmin(req, res)) return;
+
+    return json(
+      res,
+      200,
+      query(
+        `SELECT coordinator_code, full_name, phone,
+                community_code, status, valid_from, valid_until
+         FROM Coordinators
+         ORDER BY id DESC`
+      )
+    );
+  }
+
+  // AUTHORISE SUPERVISOR
+
+  if (method === "POST" && p === "/api/admin/authorise-supervisor") {
+    const admin = requireAdmin(req, res, [
+      "System",
+      "Community",
+      "District",
+      "State",
+      "National",
+      "International"
+    ]);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+
+    const name = clean(b.full_name, 120);
+    const phone = clean(b.phone, 25);
+    const community = clean(b.community_code, 80);
+
+    const communityExists = one(
+      "SELECT community_code FROM Communities WHERE community_code = ?",
+      [community]
+    );
+
+    if (!name || !validPhone(phone) || !communityExists) {
+      return json(res, 400, {
+        error: "Valid name, phone and existing Community Code are required."
+      });
+    }
+
+    const supervisorCode = code("SUP");
+
+    run(
+      `INSERT INTO Authorised_Supervisors
+       (
+         supervisor_code,
+         full_name,
+         phone,
+         community_code,
+         mentor_admin_code,
+         status,
+         valid_from,
+         valid_until
+       )
+       VALUES (?, ?, ?, ?, ?, 'Active', ?, ?)`,
+      [
+        supervisorCode,
+        name,
+        phone,
+        community,
+        admin.admin_code,
+        todayISO(),
+        addMonths(todayISO(), 3)
+      ]
+    );
+
+    audit(admin, "CREATE_SUPERVISOR", supervisorCode, community);
+
+    return json(res, 201, {
+      ok: true,
+      supervisor_code: supervisorCode
+    });
+  }
+
+  // RENEWAL
+
+  if (method === "POST" && p === "/api/admin/renew") {
+    const admin = requireAdmin(req, res, [
+      "System",
+      "Community",
+      "District",
+      "State",
+      "National",
+      "International"
+    ]);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+
+    const subject = clean(b.subject_code, 100);
+    const type = clean(b.subject_type, 30);
+
+    const months = Math.max(
+      1,
+      Math.min(12, Number(b.months) || 3)
+    );
+
+    let table;
+    let key;
+    let row;
+
+    if (type === "User") {
+      table = "Users";
+      key = "access_code";
+
+      row = one(
+        "SELECT access_code, valid_until FROM Users WHERE access_code = ?",
+        [subject]
+      );
+    } else if (type === "Coordinator") {
+      table = "Coordinators";
+      key = "coordinator_code";
+
+      row = one(
+        `SELECT coordinator_code, valid_until
+         FROM Coordinators
+         WHERE coordinator_code = ?`,
+        [subject]
+      );
+    } else if (type === "Supervisor") {
+      table = "Authorised_Supervisors";
+      key = "supervisor_code";
+
+      row = one(
+        `SELECT supervisor_code, valid_until
+         FROM Authorised_Supervisors
+         WHERE supervisor_code = ?`,
+        [subject]
+      );
+    } else {
+      return json(res, 400, {
+        error: "Unsupported renewal type."
+      });
+    }
+
+    if (!row) {
+      return json(res, 404, {
+        error: "Record not found."
+      });
+    }
+
+    const permitted =
+      type === "User"
+        ? ["System", "Community"].includes(admin.admin_level)
+        : type === "Coordinator"
+          ? [
+              "System",
+              "Community",
+              "District",
+              "State",
+              "National",
+              "International"
+            ].includes(admin.admin_level)
+          : ["System", "Community"].includes(admin.admin_level);
+
+    if (!permitted) {
+      return json(res, 403, {
+        error: "This admin level cannot renew this record."
+      });
+    }
+
+    const oldDate = row.valid_until || todayISO();
+
+    const base =
+      oldDate > todayISO()
+        ? oldDate
+        : todayISO();
+
+    const newDate = addMonths(base, months);
+
+    run(
+      `UPDATE ${table}
+       SET valid_until = ?, status = 'Active'
+       WHERE ${key} = ?`,
+      [newDate, subject]
+    );
+
+    const renewalCode = code("REN");
+
+    run(
+      `INSERT INTO Renewals
+       (
+         renewal_code,
+         subject_code,
+         subject_type,
+         renewed_by_code,
+         previous_valid_until,
+         new_valid_until,
+         remarks
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        renewalCode,
+        subject,
+        type,
+        admin.admin_code,
+        row.valid_until,
+        newDate,
+        clean(b.remarks, 500)
+      ]
+    );
+
+    audit(
+      admin,
+      "RENEW",
+      subject,
+      `${type} until ${newDate}`
+    );
+
+    return json(res, 200, {
+      ok: true,
+      renewal_code: renewalCode,
+      new_valid_until: newDate
+    });
+  }
+
+  // ADMIN AUDIT LOGS
+
+  if (method === "GET" && p === "/api/admin/audit-logs") {
+    if (
+      !requireAdmin(req, res, [
+        "System",
+        "International",
+        "National"
+      ])
+    ) return;
+
+    return json(
+      res,
+      200,
+      query(
+        `SELECT *
+         FROM Admin_Audit_Logs
+         ORDER BY id DESC
+         LIMIT 200`
+      )
+    );
+  }
+
+  // CREATE PROJECT
+
+  if (method === "POST" && p === "/api/projects") {
+    const b = await parseBody(req);
+
+    const creator = clean(b.creator_code, 100);
+    const title = clean(b.title, 160);
+
+    const user = one(
+      `SELECT access_code
+       FROM Users
+       WHERE access_code = ?
+       AND status = 'Active'`,
+      [creator]
+    );
+
+    if (!user) {
+      return json(res, 403, {
+        error: "Valid Access Code required."
+      });
+    }
+
+    if (!title) {
+      return json(res, 400, {
+        error: "Project title is required."
+      });
+    }
+
+    const projectCode = code("PRJ");
+
+    run(
+      `INSERT INTO Projects
+       (
+         project_code,
+         title,
+         type,
+         location,
+         budget,
+         description,
+         creator_code
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        projectCode,
+        title,
+        clean(b.type, 40) || "Private",
+        clean(b.location, 200),
+        Number(b.budget) || 0,
+        clean(b.description),
+        creator
+      ]
+    );
+
+    return json(res, 201, {
+      ok: true,
+      project_code: projectCode
+    });
+  }
+
+  // APPLY TO PROJECT
+
+  if (method === "POST" && p === "/api/apply") {
+    const b = await parseBody(req);
+
+    const project = clean(b.project_code, 100);
+    const applicant = clean(b.applicant_code, 100);
+
+    const projectExists = one(
+      `SELECT id FROM Projects
+       WHERE project_code = ?
+       AND status = 'Active'`,
+      [project]
+    );
+
+    const userExists = one(
+      `SELECT id FROM Users
+       WHERE access_code = ?
+       AND status = 'Active'`,
+      [applicant]
+    );
+
+    if (!projectExists || !userExists) {
+      return json(res, 400, {
+        error: "Valid project and user codes are required."
+      });
+    }
+
+    run(
+      `INSERT INTO Applications
+       (project_code, applicant_code, message)
+       VALUES (?, ?, ?)`,
+      [project, applicant, clean(b.message)]
+    );
+
+    return json(res, 201, {
+      ok: true
+    });
+  }
+
+  // USER DASHBOARD
+
+  if (method === "GET" && p === "/api/dashboard") {
+    const access = clean(
+      url.searchParams.get("access_code"),
+      100
+    );
+
+    const user = one(
+      `SELECT access_code, full_name, role, status, valid_until
+       FROM Users
+       WHERE access_code = ?`,
+      [access]
+    );
+
+    if (!user) {
+      return json(res, 404, {
+        error: "User not found."
+      });
+    }
+
+    return json(res, 200, {
+      user,
+
+      projects: query(
+        `SELECT *
+         FROM Projects
+         WHERE creator_code = ?
+         ORDER BY id DESC`,
+        [access]
+      ),
+
+      applications: query(
+        `SELECT *
+         FROM Applications
+         WHERE applicant_code = ?
+         ORDER BY id DESC`,
+        [access]
+      )
+    });
+  }
+
+  return json(res, 404, {
+    error: "API endpoint not found."
+  });
+}
+
+// ======================================
+// STATIC FILES
+// ======================================
+
+function mime(file) {
+  const ext = path.extname(file).toLowerCase();
+
+  const types = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon"
+  };
+
+  return types[ext] || "application/octet-stream";
+}
+
+// ======================================
+// SERVER START
+// ======================================
+
+async function start() {
+  fs.mkdirSync(DB_DIR, {
+    recursive: true
+  });
+
+  const SQL = await initSqlJs();
+
+  if (fs.existsSync(DB_FILE)) {
+    db = new SQL.Database(
+      fs.readFileSync(DB_FILE)
+    );
+  } else {
+    db = new SQL.Database();
+  }
+
+  // Enable foreign keys
+  db.run("PRAGMA foreign_keys = ON");
+
+  // Run migrations BEFORE new schema.
+  // This prevents errors such as:
+  // SQLITE_ERROR: no such column: admin_level
+
+  migrateDatabase();
+
+  // Load current schema
+  const schema = fs.readFileSync(
+    SCHEMA_FILE,
+    "utf8"
+  );
+
+  db.run(schema);
+  saveDb();
+
+  console.log("Database schema loaded successfully.");
+
+  // INITIAL SYSTEM ADMIN
+  // Configure SAMATA_ADMIN_PHONE in .environment
+
+  const adminPhone = clean(
+    process.env.SAMATA_ADMIN_PHONE,
+    25
+  );
+
+  const existingAdmin = one(
+    `SELECT id
+     FROM SAMATA_Admins
+     WHERE admin_code = 'ADM-001'`
+  );
+
+  if (adminPhone && !existingAdmin) {
+    run(
+      `INSERT INTO SAMATA_Admins
+       (
+         admin_code,
+         full_name,
+         phone,
+         admin_level,
+         status,
+         valid_from,
+         valid_until
+       )
+       VALUES (
+         'ADM-001',
+         ?,
+         ?,
+         'System',
+         'Active',
+         ?,
+         ?
+       )`,
+      [
+        clean(
+          process.env.SAMATA_ADMIN_NAME,
+          120
+        ) || "SAMATA System Administrator",
+        adminPhone,
+        todayISO(),
+        addMonths(todayISO(), 3)
+      ]
+    );
+
+    console.log(
+      "Initial System Admin created: ADM-001"
+    );
+  }
+
+  if (!adminPhone && !existingAdmin) {
+    console.warn(
+      "WARNING: SAMATA_ADMIN_PHONE is not configured. Initial System Admin was not created."
+    );
+  }
+
+  const server = http.createServer(
+    async (req, res) => {
+      const url = new URL(
+        req.url,
+        `http://${req.headers.host || "localhost"}`
+      );
+
+      if (url.pathname.startsWith("/api/")) {
+        try {
+          await api(req, res, url);
+        } catch (err) {
+          console.error("API error:", err);
+
+          if (!res.headersSent) {
+            json(res, 500, {
+              error: "Server error. Check server terminal."
+            });
+          }
+        }
+
+        return;
+      }
+
+      if (
+        req.method !== "GET" &&
+        req.method !== "HEAD"
+      ) {
+        return send(res, 405, "Method not allowed");
+      }
+
+      let requested;
+
+      try {
+        requested =
+          url.pathname === "/"
+            ? "index.html"
+            : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+      } catch {
+        return send(res, 400, "Invalid URL");
+      }
+
+      const target = path.resolve(
+        PUBLIC_DIR,
+        requested
+      );
+
+      if (
+        !target.startsWith(PUBLIC_DIR + path.sep) &&
+        target !== path.join(PUBLIC_DIR, "index.html")
+      ) {
+        return send(res, 403, "Forbidden");
+      }
+
+      fs.readFile(target, (err, data) => {
+        if (err) {
+          return send(res, 404, "File not found");
+        }
+
+        res.writeHead(200, {
+          "Content-Type": mime(target),
+          "X-Content-Type-Options": "nosniff"
+        });
+
+        if (req.method === "HEAD") {
+          return res.end();
+        }
+
+        res.end(data);
+      });
+    }
+  );
+
+  server.listen(PORT, () => {
+    console.log(
+      `SAMATA SOLUTION running at http://localhost:${PORT}`
+    );
+  });
+}
+
+start().catch(err => {
+  console.error("Startup failed:", err);
+  process.exit(1);
+});
