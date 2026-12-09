@@ -110,6 +110,7 @@ export default function Login({ setIsRecovering, initialView = 'login' }) {
   <option value="as">অসমীয়া</option>
   <option value="hi">हिन्दी</option>
   <option value="bn">বাংলা</option>
+  <option value="ml">മലയാളം</option> {/* പുതിയത് */}
   <option value="ar">العربية (Arabic)</option>
   <option value="ur">اردو (Urdu)</option>
   <option value="pt">Português (Brasil)</option>
@@ -119,7 +120,6 @@ export default function Login({ setIsRecovering, initialView = 'login' }) {
   <option value="sw">Kiswahili (Swahili)</option>
   <option value="es">Español (Spanish)</option>
 </select>
-
 
       </div>
 
