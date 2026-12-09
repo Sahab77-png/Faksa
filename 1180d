@@ -1,0 +1,329 @@
+  // ======================================
+  // MARKETPLACE: PROJECT VERIFICATION
+  // ======================================
+
+  if (
+    method === "POST" &&
+    p === "/api/admin/marketplace/verify-project"
+  ) {
+    const admin = requireAdmin(req, res);
+
+    if (!admin) return;
+
+    const b = await parseBody(req);
+
+    const projectCode = clean(b.project_code, 100);
+    const coordinatorCode = clean(b.coordinator_code, 100);
+    const supervisorCode = clean(b.supervisor_code, 100);
+    const status = clean(b.status, 30);
+
+    const allowedStatuses = [
+      "Pending",
+      "Verified",
+      "Not Verified",
+      "Needs Re-verification",
+      "Rejected"
+    ];
+
+    if (!projectCode || !allowedStatuses.includes(status)) {
+      return json(res, 400, {
+        error: "Valid Project Code and verification status are required."
+      });
+    }
+
+    const project = one(
+      `SELECT project_code
+       FROM Projects
+       WHERE project_code = ?`,
+      [projectCode]
+    );
+
+    if (!project) {
+      return json(res, 404, {
+        error: "Project not found."
+      });
+    }
+
+    // A Verified project must have an active Coordinator
+    // and an active Authorised Supervisor from the same community.
+
+    if (status === "Verified") {
+      const coordinator = one(
+        `SELECT coordinator_code, community_code
+         FROM Coordinators
+         WHERE coordinator_code = ?
+         AND status = 'Active'`,
+        [coordinatorCode]
+      );
+
+      const supervisor = one(
+        `SELECT supervisor_code, community_code
+         FROM Authorised_Supervisors
+         WHERE supervisor_code = ?
+         AND status = 'Active'`,
+        [supervisorCode]
+      );
+
+      if (
+        !coordinator ||
+        !supervisor ||
+        !coordinator.community_code ||
+        coordinator.community_code !== supervisor.community_code
+      ) {
+        return json(res, 400, {
+          error: "Active Coordinator and Supervisor from the same community are required."
+        });
+      }
+    }
+
+    db.run(
+      `INSERT INTO Project_Verifications
+       (
+         project_code,
+         coordinator_code,
+         supervisor_code,
+         status,
+         evidence,
+         coordinator_remarks,
+         supervisor_remarks,
+         verified_at
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?,
+         CASE WHEN ? = 'Verified'
+         THEN CURRENT_TIMESTAMP ELSE NULL END
+       )
+       ON CONFLICT(project_code)
+       DO UPDATE SET
+         coordinator_code = excluded.coordinator_code,
+         supervisor_code = excluded.supervisor_code,
+         status = excluded.status,
+         evidence = excluded.evidence,
+         coordinator_remarks = excluded.coordinator_remarks,
+         supervisor_remarks = excluded.supervisor_remarks,
+         verified_at = CASE
+           WHEN excluded.status = 'Verified'
+           THEN CURRENT_TIMESTAMP
+           ELSE NULL
+         END`,
+      [
+        projectCode,
+        coordinatorCode || null,
+        supervisorCode || null,
+        status,
+        clean(b.evidence, 1000),
+        clean(b.coordinator_remarks, 1000),
+        clean(b.supervisor_remarks, 1000),
+        status
+      ]
+    );
+
+    saveDb();
+
+    audit(
+      admin,
+      "PROJECT_VERIFICATION",
+      projectCode,
+      `Status: ${status}`
+    );
+
+    return json(res, 200, {
+      ok: true,
+      project_code: projectCode,
+      verification_status: status
+    });
+  }
+
+  // ======================================
+  // MARKETPLACE: SAVE PROJECT SETTINGS
+  // ======================================
+
+  if (
+    method === "POST" &&
+    p === "/api/marketplace/settings"
+  ) {
+    const b = await parseBody(req);
+
+    const projectCode = clean(b.project_code, 100);
+    const ownerCode = clean(b.owner_code, 100);
+    const communityCode = clean(b.community_code, 100);
+
+    const project = one(
+      `SELECT project_code, creator_code
+       FROM Projects
+       WHERE project_code = ?
+       AND status = 'Active'`,
+      [projectCode]
+    );
+
+    if (!project || project.creator_code !== ownerCode) {
+      return json(res, 403, {
+        error: "Only the project owner can manage Marketplace settings."
+      });
+    }
+
+    const community = one(
+      `SELECT community_code
+       FROM Communities
+       WHERE community_code = ?`,
+      [communityCode]
+    );
+
+    if (!community) {
+      return json(res, 400, {
+        error: "Valid Community Code is required."
+      });
+    }
+
+    const enabled =
+      b.marketplace_enabled === true ||
+      b.marketplace_enabled === 1 ||
+      b.marketplace_enabled === "1";
+
+    const verification = one(
+      `SELECT status
+       FROM Project_Verifications
+       WHERE project_code = ?`,
+      [projectCode]
+    );
+
+    if (enabled && verification?.status !== "Verified") {
+      return json(res, 403, {
+        error: "Marketplace can only be enabled after Project Verification."
+      });
+    }
+
+    const countryCode = clean(b.country_code, 10);
+    const countryName = clean(b.country_name, 100);
+    const currencyCode = clean(b.currency_code, 10);
+    const currencySymbol = clean(b.currency_symbol, 10);
+    const paymentProvider = clean(b.payment_provider, 100);
+    const paymentQrPath = clean(b.payment_qr_path, 500);
+    const paymentLink = clean(b.payment_link, 1000);
+
+    if (
+      !countryCode ||
+      !countryName ||
+      !currencyCode ||
+      !paymentProvider
+    ) {
+      return json(res, 400, {
+        error: "Country, currency and payment provider are required."
+      });
+    }
+
+    if (paymentLink) {
+      try {
+        const parsedLink = new URL(paymentLink);
+
+        if (!["https:", "http:"].includes(parsedLink.protocol)) {
+          throw new Error("Invalid payment link");
+        }
+      } catch {
+        return json(res, 400, {
+          error: "Enter a valid HTTP or HTTPS payment link."
+        });
+      }
+    }
+
+    if (enabled && !paymentQrPath && !paymentLink) {
+      return json(res, 400, {
+        error: "Add a payment QR image or payment link before enabling Marketplace."
+      });
+    }
+
+    db.run(
+      `INSERT INTO Project_Marketplace_Settings
+       (
+         project_code,
+         community_code,
+         country_code,
+         country_name,
+         currency_code,
+         currency_symbol,
+         payment_provider,
+         payment_qr_path,
+         payment_link,
+         marketplace_enabled,
+         updated_at
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(project_code)
+       DO UPDATE SET
+         community_code = excluded.community_code,
+         country_code = excluded.country_code,
+         country_name = excluded.country_name,
+         currency_code = excluded.currency_code,
+         currency_symbol = excluded.currency_symbol,
+         payment_provider = excluded.payment_provider,
+         payment_qr_path = excluded.payment_qr_path,
+         payment_link = excluded.payment_link,
+         marketplace_enabled = excluded.marketplace_enabled,
+         updated_at = CURRENT_TIMESTAMP`,
+      [
+        projectCode,
+        communityCode,
+        countryCode,
+        countryName,
+        currencyCode,
+        currencySymbol,
+        paymentProvider,
+        paymentQrPath || null,
+        paymentLink || null,
+        enabled ? 1 : 0
+      ]
+    );
+
+    saveDb();
+
+    return json(res, 200, {
+      ok: true,
+      project_code: projectCode,
+      marketplace_enabled: enabled
+    });
+  }
+
+  // ======================================
+  // MARKETPLACE: GET ENABLED SETTINGS
+  // ======================================
+
+  if (
+    method === "GET" &&
+    p === "/api/marketplace/settings"
+  ) {
+    const projectCode = clean(
+      url.searchParams.get("project_code"),
+      100
+    );
+
+    if (!projectCode) {
+      return json(res, 400, {
+        error: "Project Code is required."
+      });
+    }
+
+    const settings = one(
+      `SELECT
+         project_code,
+         community_code,
+         country_code,
+         country_name,
+         currency_code,
+         currency_symbol,
+         payment_provider,
+         payment_qr_path,
+         payment_link,
+         marketplace_enabled
+       FROM Project_Marketplace_Settings
+       WHERE project_code = ?
+       AND marketplace_enabled = 1`,
+      [projectCode]
+    );
+
+    if (!settings) {
+      return json(res, 404, {
+        error: "Marketplace is not enabled for this project."
+      });
+    }
+
+    return json(res, 200, settings);
+  }
