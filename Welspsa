@@ -1,0 +1,83 @@
+import { useState, useEffect } from 'react';
+
+export default function WelcomeSplash({ onFinish }) {
+  const [fadeOut, setFadeOut] = useState(false);
+
+  useEffect(() => {
+    // ৪ ছেকেণ্ডৰ পিছত ফেইড আউট আৰম্ভ হ'ব
+    const timer1 = setTimeout(() => setFadeOut(true), 4000);
+    // ৫ ছেকেণ্ডৰ পিছত স্ক্ৰীণখন সম্পূৰ্ণ বন্ধ হৈ লগইন বা ফীডলৈ যাব
+    const timer2 = setTimeout(() => onFinish(), 5000);
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
+  }, [onFinish]);
+
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0, left: 0, right: 0, bottom: 0,
+      background: 'linear-gradient(135deg, #0D47A1 0%, #4CAF50 100%)', // নীলা আৰু সেউজীয়া গ্ৰেডিয়েন্ট
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 30,
+      textAlign: 'center',
+      zIndex: 9999,
+      transition: 'opacity 1s ease-in-out',
+      opacity: fadeOut ? 0 : 1,
+      pointerEvents: fadeOut ? 'none' : 'auto'
+    }}>
+      
+      {/* এপ ল'গ' */}
+      <img 
+        src="/icons/launchericon-192x192.png" 
+        alt="Sahoyogita Logo" 
+        style={{ 
+          width: 100, 
+          height: 100, 
+          borderRadius: '50%', 
+          marginBottom: 20, 
+          boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
+          border: '3px solid white'
+        }} 
+      />
+      
+      <h1 style={{ 
+        color: 'white', 
+        fontSize: 36, 
+        marginBottom: 10, 
+        fontWeight: 'bold',
+        letterSpacing: '1px'
+      }}>
+        Sahoyogita
+      </h1>
+      
+      {/* মূল ইংৰাজী মেছেজ */}
+      <div style={{ 
+        marginTop: 30,
+        padding: '20px 30px',
+        background: 'rgba(255, 255, 255, 0.1)', // পাতল বগা বেকগ্ৰাউণ্ড
+        borderRadius: 15,
+        backdropFilter: 'blur(5px)', // গ্লাছ ইফেক্ট
+        border: '1px solid rgba(255,255,255,0.2)'
+      }}>
+        <p style={{ 
+          color: '#ffffff', 
+          fontSize: 20, 
+          fontStyle: 'italic', 
+          lineHeight: 1.6,
+          maxWidth: 500,
+          margin: 0,
+          fontWeight: '500'
+        }}>
+          "A Dignified World is our Motto. <br/><br/> 
+          Power, Knowledge, Resources, and Dignity must flow around the people, not around fixed individuals."
+        </p>
+      </div>
+    </div>
+  );
+}
