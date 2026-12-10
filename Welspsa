@@ -75,7 +75,7 @@ export default function WelcomeSplash({ onFinish }) {
           fontWeight: '500'
         }}>
           "A Dignified World is our Motto. <br/><br/> 
-          Power, Knowledge, Resources, and Dignity must flow around the people, not around fixed individuals."
+          Power, Knowledge, Resources, Participation and Dignity must flow around the people, not around fixed individuals."
         </p>
       </div>
     </div>
