@@ -4,10 +4,10 @@ export default function WelcomeSplash({ onFinish }) {
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
-    // ৪ ছেকেণ্ডৰ পিছত ফেইড আউট আৰম্ভ হ'ব
-    const timer1 = setTimeout(() => setFadeOut(true), 4000);
-    // ৫ ছেকেণ্ডৰ পিছত স্ক্ৰীণখন সম্পূৰ্ণ বন্ধ হৈ লগইন বা ফীডলৈ যাব
-    const timer2 = setTimeout(() => onFinish(), 5000);
+    // ৬ ছেকেণ্ডৰ পিছত ফেইড আউট আৰম্ভ হ'ব (মেছেজ অলপ ডাঙৰ হোৱাৰ বাবে সময় বঢ়োৱা হ'ল)
+    const timer1 = setTimeout(() => setFadeOut(true), 6000);
+    // ৭ ছেকেণ্ডৰ পিছত স্ক্ৰীণখন সম্পূৰ্ণ বন্ধ হৈ লগইন বা ফীডলৈ যাব
+    const timer2 = setTimeout(() => onFinish(), 7000);
 
     return () => {
       clearTimeout(timer1);
@@ -24,7 +24,7 @@ export default function WelcomeSplash({ onFinish }) {
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'center',
-      padding: 30,
+      padding: 20,
       textAlign: 'center',
       zIndex: 9999,
       transition: 'opacity 1s ease-in-out',
@@ -37,18 +37,18 @@ export default function WelcomeSplash({ onFinish }) {
         src="/icons/launchericon-192x192.png" 
         alt="Sahoyogita Logo" 
         style={{ 
-          width: 100, 
-          height: 100, 
+          width: 80, 
+          height: 80, 
           borderRadius: '50%', 
-          marginBottom: 20, 
+          marginBottom: 15, 
           boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
-          border: '3px solid white'
+          border: '2px solid white'
         }} 
       />
       
       <h1 style={{ 
         color: 'white', 
-        fontSize: 36, 
+        fontSize: 28, 
         marginBottom: 10, 
         fontWeight: 'bold',
         letterSpacing: '1px'
@@ -56,26 +56,37 @@ export default function WelcomeSplash({ onFinish }) {
         Sahoyogita
       </h1>
       
-      {/* মূল ইংৰাজী মেছেজ */}
+      {/* মূল মেছেজ */}
       <div style={{ 
-        marginTop: 30,
-        padding: '20px 30px',
-        background: 'rgba(255, 255, 255, 0.1)', // পাতল বগা বেকগ্ৰাউণ্ড
+        marginTop: 10,
+        padding: '20px 15px',
+        background: 'rgba(255, 255, 255, 0.1)', 
         borderRadius: 15,
-        backdropFilter: 'blur(5px)', // গ্লাছ ইফেক্ট
-        border: '1px solid rgba(255,255,255,0.2)'
+        backdropFilter: 'blur(5px)', 
+        border: '1px solid rgba(255,255,255,0.2)',
+        maxWidth: '90%'
       }}>
         <p style={{ 
           color: '#ffffff', 
-          fontSize: 20, 
-          fontStyle: 'italic', 
-          lineHeight: 1.6,
-          maxWidth: 500,
+          fontSize: 16, 
+          lineHeight: 1.5,
           margin: 0,
           fontWeight: '500'
         }}>
-          "A Dignified World is our Motto. <br/><br/> 
-          Power, Knowledge, Resources, Participation and Dignity must flow around the people, not around fixed individuals."
+          <strong style={{ fontSize: 18, display: 'block', marginBottom: 10 }}>
+            "Every Human Life Lived with Dignity Is Our Motto."
+          </strong>
+          
+          For that, Power, Knowledge, Resources, Participation, and Dignity must flow among the people, not remain concentrated around fixed individuals.
+          <br /><br />
+          <span style={{ 
+            color: '#FFEB3B', // হালধীয়া ৰঙেৰে SAMATA SOLUTION ক হাইলাইট কৰা হৈছে
+            fontWeight: 'bold', 
+            fontStyle: 'italic',
+            fontSize: 17
+          }}>
+            SAMATA SOLUTION is our Practical Pathway towards this goal.
+          </span>
         </p>
       </div>
     </div>
