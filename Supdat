@@ -1,2 +1,0 @@
-ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS media_url text;
-ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS message_type text DEFAULT 'text';
