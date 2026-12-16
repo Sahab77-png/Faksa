@@ -1,0 +1,28 @@
+const path = require("path");
+
+// Project Root
+const ROOT = path.resolve(__dirname, "../..");
+
+// Main Directories
+const PUBLIC_DIR = path.join(ROOT, "public");
+
+// Marketplace Upload Directory
+const UPLOAD_DIR = path.join(
+  PUBLIC_DIR,
+  "uploads",
+  "marketplace"
+);
+
+// Database Directories
+const DB_DIR = path.join(ROOT, "database");
+const DB_FILE = path.join(DB_DIR, "samata.db");
+const SCHEMA_FILE = path.join(DB_DIR, "schema.sql");
+
+module.exports = {
+  ROOT,
+  PUBLIC_DIR,
+  UPLOAD_DIR,
+  DB_DIR,
+  DB_FILE,
+  SCHEMA_FILE
+};
