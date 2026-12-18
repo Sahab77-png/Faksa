@@ -1,0 +1,12 @@
+-- ১. is_read কলাম যোগ কৰক
+ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS is_read boolean DEFAULT false;
+
+-- ২. পুৰণি মেছেজবোৰ "পঢ়া" বুলি চিহ্নিত কৰক (নহ'লে আটাইবোৰ অপঠিত হিচাপে দেখুৱাব)
+UPDATE public.messages SET is_read = true WHERE is_read = false;
+
+-- ৩. Users য়ে নিজৰ চেটৰ মেছেজ read mark কৰিব পৰা RLS policy
+DROP POLICY IF EXISTS "Users can mark messages as read" ON public.messages;
+CREATE POLICY "Users can mark messages as read"
+  ON public.messages FOR UPDATE
+  USING (public.is_chat_participant(chat_id, auth.uid()))
+  WITH CHECK (public.is_chat_participant(chat_id, auth.uid()));
