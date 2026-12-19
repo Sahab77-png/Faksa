@@ -1,0 +1,12 @@
+-- ১. is_kept কলাম যোগ কৰক
+ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS is_kept boolean DEFAULT false;
+
+-- ২. পুৰণি মেছেজবোৰ (৩০ দিনতকৈ বেছি, keep নকৰা) মচিবলৈ pg_cron schedule
+-- প্ৰথমে Database → Extensions ত pg_cron ON কৰক
+SELECT cron.schedule(
+  'delete-old-non-kept-messages',
+  '0 2 * * *',
+  $$ DELETE FROM public.messages
+     WHERE is_kept = false
+       AND created_at < NOW() - INTERVAL '30 days' $$
+);
