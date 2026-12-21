@@ -1,0 +1,38 @@
+#!/bin/bash
+set -e
+
+echo "=== Installing Flutter SDK ==="
+
+# Install git if missing
+if ! command -v git &> /dev/null; then
+    sudo apt-get update -qq
+    sudo apt-get install -y -qq git
+fi
+
+# Install Flutter only if not already present
+if [ ! -d "/home/vscode/flutter" ]; then
+    git clone https://github.com/flutter/flutter.git -b stable --depth 1 /home/vscode/flutter
+else
+    echo "Flutter already installed, skipping clone."
+fi
+
+# Add Flutter to PATH for current session
+export PATH="$PATH:/home/vscode/flutter/bin"
+
+# Add to .bashrc for future sessions (only if not already added)
+if ! grep -q "flutter/bin" /home/vscode/.bashrc; then
+    echo 'export PATH="$PATH:/home/vscode/flutter/bin"' >> /home/vscode/.bashrc
+fi
+
+# Disable analytics to avoid interactive prompt
+flutter --version
+flutter config --no-analytics || true
+
+# Enable web (skip doctor to avoid slow/failing check)
+flutter config --enable-web
+
+# Run doctor but don't fail on warnings
+echo "=== Running flutter doctor (warnings are OK) ==="
+flutter doctor || true
+
+echo "=== Setup complete ==="
