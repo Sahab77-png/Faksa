@@ -1,0 +1,54 @@
+# Monika
+
+Monika is a Flutter Web application (PWA-ready) that implements the SAHOJOGITA Social System and SAMATA Solution through 17-point dignity conversations with two AI characters: **Manik** (24, male) and **Monika** (20, female).
+
+## Core Purpose
+
+- Build **basic trust** in society
+- Implement the **17-point dignity system**
+- Provide **20-minute conversations** with Manik and Monika
+- Encourage **real-world connections**, not digital addiction
+
+## Tech Stack
+
+- **Frontend**: Flutter (Dart)
+- **State Management**: Riverpod
+- **AI**: On-device LLM (future) + fallback API
+- **Hosting**: Cloudflare Pages (free tier)
+- **CI/CD**: GitHub Actions
+
+## Development Workflow
+
+1. Create empty GitHub repository `monika`
+2. Add `.devcontainer/` files
+3. Open in Codespace (2-core)
+4. In Codespace: `flutter create --platforms web --project-name monika .`
+5. Add all project files
+6. `flutter pub get`
+7. `flutter analyze`
+8. `flutter test`
+9. `flutter run -d web-server --web-port 8080` (preview)
+10. `flutter build web --release` (production build)
+
+## Deployment
+
+Push to `main` → GitHub Actions builds → deploys to Cloudflare Pages.
+
+Required secrets in GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+
+## Documentation
+
+- [Concept](docs/01_concept.md)
+- [17 Points](docs/02_17_points.md)
+- [Conversation Script](docs/03_script.md)
+- [Tech Stack](docs/04_tech_stack.md)
+
+## Status
+
+- **Phase 1**: Web/PWA (in progress)
+- **Phase 2**: Android app (later)
+- **Phase 3**: Google Play Store
+
+## Contact
+
+SAHOJOGITA framework is open for critique, correction, and collaboration.
