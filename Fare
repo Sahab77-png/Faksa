@@ -1,0 +1,184 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:monika/lib/core/constants/app_strings.dart';
+import 'package:monika/lib/core/theme/app_theme.dart';
+import 'package:monika/lib/presentation/screens/onboarding_screen.dart';
+import 'package:monika/lib/presentation/widgets/character_avatar.dart';
+
+class FarewellScreen extends StatefulWidget {
+  final int messagesCount;
+
+  const FarewellScreen({super.key, this.messagesCount = 0});
+
+  @override
+  State<FarewellScreen> createState() => _FarewellScreenState();
+}
+
+class _FarewellScreenState extends State<FarewellScreen> {
+  final TextEditingController _feedbackController = TextEditingController();
+  double _trustRating = 3.0;
+  String _selectedAction = 'আজি কাৰোবাক ফোন কৰিম';
+
+  final List<String> _realWorldActions = [
+    'আজি কাৰোবাক ফোন কৰিম',
+    'কাৰোবাৰ কথা মন দি শুনিম',
+    'কাকোবাক এটা সৰু সহায় কৰিম',
+    'নিজৰ বাবে অলপ সময় উলিয়াম',
+  ];
+
+  @override
+  void dispose() {
+    _feedbackController.dispose();
+    super.dispose();
+  }
+
+  void _copyFeedback() {
+    final text = '''
+MONIKA APP FEEDBACK
+Basic Trust Rating: ${_trustRating.toStringAsFixed(1)}/5.0
+Real-world action chosen: $_selectedAction
+Feedback/Critique: ${_feedbackController.text.trim().isEmpty ? '(কোনো মন্তব্য নাই)' : _feedbackController.text.trim()}
+''';
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Feedback কপি হৈছে। ইয়াক পঠিয়াব পাৰে।'),
+      ),
+    );
+  }
+
+  void _restart() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('বিদায় আৰু সহযোগিতা'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Characters header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                CharacterAvatar(sender: AppStrings.senderManik, radius: 24),
+                SizedBox(width: 12),
+                CharacterAvatar(sender: AppStrings.senderMonika, radius: 24),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'ধন্যবাদ আপোনাৰ সময়ৰ বাবে',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              AppStrings.farewellManik1,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.5),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              AppStrings.farewellMonika1,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.5),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              AppStrings.farewellManik2,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.primaryColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 12),
+
+            // Point 9: Real-world action
+            const Text(
+              'এতিয়া বাস্তৱ জীৱনত এটা সৰু পদক্ষেপ বাছনি কৰক:',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            ..._realWorldActions.map(
+              (action) => RadioListTile<String>(
+                value: action,
+                groupValue: _selectedAction,
+                onChanged: (v) => setState(() => _selectedAction = v!),
+                title: Text(action),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Basic Trust rating
+            Text(
+              'এই কথোপকথনৰ পিছত আপোনাৰ Basic Trust (বিশ্বাস) অনুভূতি: ${_trustRating.toStringAsFixed(1)} / 5',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Slider(
+              value: _trustRating,
+              min: 1,
+              max: 5,
+              divisions: 8,
+              activeColor: AppTheme.primaryColor,
+              onChanged: (v) => setState(() => _trustRating = v),
+            ),
+
+            // Critique / Correction / Suggestion
+            const SizedBox(height: 8),
+            const Text(
+              'সমালোচনা, correction, পৰামৰ্শ বা অভিজ্ঞতা লিখক:',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _feedbackController,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'আপোনাৰ মন্তব্য ইয়াত লিখক...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: _copyFeedback,
+              icon: const Icon(Icons.copy),
+              label: const Text('Feedback কপি কৰক'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _restart,
+              icon: const Icon(Icons.refresh),
+              label: const Text('পুনৰ আৰম্ভ কৰক'),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Sahoyogita (social media app) ৰ সৈতে সংযোগ কৰি আপোনাৰ সহযোগিতাৰ কাহিনী ভাগ কৰিব পাৰে।',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
