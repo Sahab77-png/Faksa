@@ -1,0 +1,47 @@
+
+function tableExists(db, tableName) {
+  const result = db.exec(
+    `SELECT name FROM sqlite_master
+     WHERE type='table' AND name=?`,
+    [tableName]
+  );
+
+  return result.length > 0 &&
+    result[0].values.length > 0;
+}
+
+function getColumns(db, tableName) {
+  const result = db.exec(
+    `PRAGMA table_info("${tableName}")`
+  );
+
+  if (!result.length) return [];
+
+  return result[0].values.map(row => row[1]);
+}
+
+function addMissingColumns(db, tableName, columns) {
+  if (!tableExists(db, tableName)) return;
+
+  const existingColumns = getColumns(db, tableName);
+
+  for (const column of columns) {
+    if (!existingColumns.includes(column.name)) {
+      db.run(
+        `ALTER TABLE "${tableName}"
+         ADD COLUMN "${column.name}" ${column.type}`
+      );
+    }
+  }
+}
+
+function migrateDatabase(db) {
+  // Migration rules will be connected here.
+}
+
+module.exports = {
+  tableExists,
+  getColumns,
+  addMissingColumns,
+  migrateDatabase
+};
