@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../context/AuthContext'
+import { useTranslation } from 'react-i18next'
+
+const EMOJIS = ['💭', '😊', '😔', '🔥', '💪', '🙏', '❤️', '🎉', '✨', '📚', '🎵', '☕', '🌟', '😂', '🤔']
+
+export default function StatusBar() {
+  const { user } = useAuth()
+  const { t } = useTranslation()
+  const [myStatus, setMyStatus] = useState(null)
+  const [friendStatuses, setFriendStatuses] = useState([])
+  const [showModal, setShowModal] = useState(false)
+  const [newStatus, setNewStatus] = useState('')
+  const [pickedEmoji, setPickedEmoji] = useState('💭')
+  const [posting, setPosting] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  const fetchStatuses = async () => {
+    setLoading(true)
+
+    const { data: mine } = await supabase
+      .from('statuses')
+      .select('*')
+      .eq('user_id', user.id)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+
+    setMyStatus(mine?.[0] || null)
+
+    const { data: fData } = await supabase
+      .from('friendships')
+      .select('requester_id, addressee_id')
+      .eq('status', 'accepted')
+      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`)
+
+    if (fData && fData.length > 0) {
+      const friendIds = fData.map(f => f.requester_id === user.id ? f.addressee_id : f.requester_id)
+
+      const { data: statuses } = await supabase
+        .from('statuses')
+        .select('*, profiles(username, full_name, avatar_url)')
+        .in('user_id', friendIds)
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false })
+
+      setFriendStatuses(statuses || [])
+    } else {
+      setFriendStatuses([])
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    fetchStatuses()
+    const interval = setInterval(fetchStatuses, 60000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const postStatus = async () => {
+    const text = newStatus.trim()
+    if (!text) return
+    setPosting(true)
+
+    if (myStatus) {
+      await supabase.from('statuses').delete().eq('id', myStatus.id)
+    }
+
+    const { error } = await supabase.from('statuses').insert({
+      user_id: user.id,
+      content: text,
+      emoji: pickedEmoji,
+    })
+
+    if (error) {
+      alert(t('status_post_failed', 'Failed to post status: ') + error.message)
+    } else {
+      setNewStatus('')
+      setShowModal(false)
+      fetchStatuses()
+    }
+    setPosting(false)
+  }
+
+  const deleteMyStatus = async () => {
+    if (!myStatus) return
+    if (!confirm(t('status_confirm_delete', 'Delete your status?'))) return
+    await supabase.from('statuses').delete().eq('id', myStatus.id)
+    fetchStatuses()
+  }
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+
+      <div style={{
+        display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6
+      }}>
+        {/* My status bubble */}
+        <div
+          onClick={() => setShowModal(true)}
+          style={{
+            minWidth: 72, cursor: 'pointer', textAlign: 'center',
+            display: 'flex', flexDirection: 'column', alignItems: 'center'
+          }}
+        >
+          <div style={{
+            width: 56, height: 56, borderRadius: '50%',
+            background: myStatus ? '#4CAF50' : '#e0e0e0',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 26, border: myStatus ? '3px solid #4CAF50' : '2px dashed #999',
+            color: myStatus ? 'white' : '#666'
+          }}>
+            {myStatus ? myStatus.emoji : '＋'}
+          </div>
+          <div style={{ fontSize: 11, marginTop: 4, color: '#333', fontWeight: myStatus ? 'bold' : 'normal' }}>
+            {myStatus ? t('status_your', 'Your status') : t('status_set', 'Set status')}
+          </div>
+        </div>
+
+        {/* Friends' statuses */}
+        {friendStatuses.map(s => (
+          <div
+            key={s.id}
+            onClick={() => s.user_id === user.id ? deleteMyStatus() : null}
+            style={{
+              minWidth: 72, cursor: s.user_id === user.id ? 'pointer' : 'default',
+              textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center'
+            }}
+            title={`${s.content}`}
+          >
+            {s.profiles?.avatar_url ? (
+              <img
+                src={s.profiles.avatar_url}
+                alt={s.profiles.username}
+                style={{
+                  width: 56, height: 56, borderRadius: '50%',
+                  objectFit: 'cover', border: '3px solid #FF9800', padding: 2
+                }}
+              />
+            ) : (
+              <div style={{
+                width: 56, height: 56, borderRadius: '50%',
+                background: '#4CAF50', color: 'white',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 22, fontWeight: 'bold',
+                border: '3px solid #FF9800', padding: 2
+              }}>
+                {(s.profiles?.username || 'U')[0].toUpperCase()}
+              </div>
+            )}
+            <div style={{ fontSize: 11, marginTop: 4, color: '#333', maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {s.profiles?.full_name || s.profiles?.username || 'User'}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {myStatus && (
+        <div style={{
+          marginTop: 8, padding: '8px 12px', background: '#e8f5e9',
+          borderRadius: 8, fontSize: 13, color: '#2e7d32',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+        }}>
+          <span>{myStatus.emoji} {myStatus.content}</span>
+          <button
+            onClick={() => setShowModal(true)}
+            style={{ background: 'none', border: 'none', color: '#2e7d32', cursor: 'pointer', fontSize: 12 }}
+          >
+            {t('status_edit', 'Edit')}
+          </button>
+        </div>
+      )}
+
+      {showModal && (
+        <div
+          onClick={() => setShowModal(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 1500, padding: 16
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: 'white', borderRadius: 14, maxWidth: 380,
+              width: '100%', padding: 20
+            }}
+          >
+            <div style={{ fontWeight: 'bold', fontSize: 17, marginBottom: 12 }}>
+              {myStatus ? t('status_edit', 'Edit') : t('status_set', 'Set status')}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              {EMOJIS.map(e => (
+                <button
+                  key={e}
+                  onClick={() => setPickedEmoji(e)}
+                  style={{
+                    fontSize: 22, padding: 6, borderRadius: 8,
+                    border: pickedEmoji === e ? '2px solid #1976D2' : '1px solid #ddd',
+                    background: pickedEmoji === e ? '#e3f2fd' : 'white',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              value={newStatus}
+              onChange={e => setNewStatus(e.target.value)}
+              placeholder={t('status_placeholder', 'What’s on your mind today?')}
+              rows={3}
+              maxLength={140}
+              style={{
+                width: '100%', padding: 10, borderRadius: 8,
+                border: '1px solid #ccc', fontSize: 15,
+                fontFamily: 'inherit', boxSizing: 'border-box'
+              }}
+            />
+            <div style={{ fontSize: 11, color: '#888', textAlign: 'right', marginBottom: 10 }}>
+              {newStatus.length}/140 · {t('status_24h_note', 'Visible for 24 hours')}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                onClick={() => setShowModal(false)}
+                style={{
+                  flex: 1, padding: 10, background: '#f0f0f0',
+                  border: 'none', borderRadius: 8, cursor: 'pointer'
+                }}
+              >
+                {t('cancel', 'Cancel')}
+              </button>
+              <button
+                onClick={postStatus}
+                disabled={posting || !newStatus.trim()}
+                style={{
+                  flex: 1, padding: 10, background: '#4CAF50', color: 'white',
+                  border: 'none', borderRadius: 8, cursor: 'pointer',
+                  fontWeight: 'bold',
+                  opacity: (posting || !newStatus.trim()) ? 0.5 : 1
+                }}
+              >
+                {posting ? t('saving', 'Saving...') : t('status_post', 'Post')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
