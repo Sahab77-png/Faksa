@@ -1,0 +1,80 @@
+const crypto = require("crypto");
+
+const sessions = new Map();
+const otpCache = new Map();
+
+// ======================================
+// SESSION MANAGEMENT
+// ======================================
+
+function requireSession(req) {
+  const token = req.headers.authorization?.replace(
+    /^Bearer\s+/i,
+    ""
+  );
+
+  return token ? sessions.get(token) || null : null;
+}
+
+function createToken(data) {
+  const token = crypto.randomBytes(32).toString("hex");
+
+  sessions.set(token, data);
+
+  return token;
+}
+
+// ======================================
+// OTP MANAGEMENT
+// ======================================
+
+function sendOtp(phone, purpose) {
+  const otp = String(
+    crypto.randomInt(100000, 1000000)
+  );
+
+  otpCache.set(`${purpose}:${phone}`, {
+    otp,
+    expires: Date.now() + 5 * 60 * 1000,
+    attempts: 0
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    console.log(
+      `[DEVELOPMENT OTP] ${purpose} ${phone}: ${otp}`
+    );
+  }
+
+  return otp;
+}
+
+function verifyOtp(phone, otp, purpose) {
+  const key = `${purpose}:${phone}`;
+  const item = otpCache.get(key);
+
+  if (
+    !item ||
+    item.expires < Date.now() ||
+    item.attempts >= 5
+  ) {
+    return false;
+  }
+
+  item.attempts += 1;
+
+  if (item.otp !== String(otp)) {
+    return false;
+  }
+
+  otpCache.delete(key);
+
+  return true;
+}
+
+module.exports = {
+  sessions,
+  requireSession,
+  createToken,
+  sendOtp,
+  verifyOtp
+};
