@@ -1,0 +1,168 @@
+function createRenewalRoutes({
+  json,
+  one,
+  run,
+  clean,
+  code,
+  requireAdmin,
+  audit,
+  parseBody,
+  todayISO,
+  addMonths
+}) {
+  return async function renewalRoutes(req, res, url) {
+    const method = req.method;
+    const p = url.pathname;
+
+    // RENEWAL
+    if (method === "POST" && p === "/api/admin/renew") {
+      const admin = requireAdmin(req, res, [
+        "System",
+        "Community",
+        "District",
+        "State",
+        "National",
+        "International"
+      ]);
+
+      if (!admin) return true;
+
+      const b = await parseBody(req);
+
+      const subject = clean(b.subject_code, 100);
+      const type = clean(b.subject_type, 30);
+
+      const months = Math.max(
+        1,
+        Math.min(12, Number(b.months) || 3)
+      );
+
+      let table;
+      let key;
+      let row;
+
+      if (type === "User") {
+        table = "Users";
+        key = "access_code";
+
+        row = one(
+          "SELECT access_code, valid_until FROM Users WHERE access_code = ?",
+          [subject]
+        );
+      } else if (type === "Coordinator") {
+        table = "Coordinators";
+        key = "coordinator_code";
+
+        row = one(
+          `SELECT coordinator_code, valid_until
+           FROM Coordinators
+           WHERE coordinator_code = ?`,
+          [subject]
+        );
+      } else if (type === "Supervisor") {
+        table = "Authorised_Supervisors";
+        key = "supervisor_code";
+
+        row = one(
+          `SELECT supervisor_code, valid_until
+           FROM Authorised_Supervisors
+           WHERE supervisor_code = ?`,
+          [subject]
+        );
+      } else {
+        json(res, 400, {
+          error: "Unsupported renewal type."
+        });
+        return true;
+      }
+
+      if (!row) {
+        json(res, 404, {
+          error: "Record not found."
+        });
+        return true;
+      }
+
+      const permitted =
+        type === "User"
+          ? ["System", "Community"].includes(admin.admin_level)
+          : type === "Coordinator"
+            ? [
+                "System",
+                "Community",
+                "District",
+                "State",
+                "National",
+                "International"
+              ].includes(admin.admin_level)
+            : ["System", "Community"].includes(admin.admin_level);
+
+      if (!permitted) {
+        json(res, 403, {
+          error: "This admin level cannot renew this record."
+        });
+        return true;
+      }
+
+      const oldDate = row.valid_until || todayISO();
+
+      const base =
+        oldDate > todayISO()
+          ? oldDate
+          : todayISO();
+
+      const newDate = addMonths(base, months);
+
+      run(
+        `UPDATE ${table}
+         SET valid_until = ?, status = 'Active'
+         WHERE ${key} = ?`,
+        [newDate, subject]
+      );
+
+      const renewalCode = code("REN");
+
+      run(
+        `INSERT INTO Renewals
+         (
+           renewal_code,
+           subject_code,
+           subject_type,
+           renewed_by_code,
+           previous_valid_until,
+           new_valid_until,
+           remarks
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          renewalCode,
+          subject,
+          type,
+          admin.admin_code,
+          row.valid_until,
+          newDate,
+          clean(b.remarks, 500)
+        ]
+      );
+
+      audit(
+        admin,
+        "RENEW",
+        subject,
+        `${type} until ${newDate}`
+      );
+
+      json(res, 200, {
+        ok: true,
+        renewal_code: renewalCode,
+        new_valid_until: newDate
+      });
+
+      return true;
+    }
+
+    return false;
+  };
+}
+
+module.exports = createRenewalRoutes;
