@@ -19,6 +19,7 @@ class AppLocale {
     'fr',
     'ur',
     'es',
+    'pt',
   ];
 
   static Future<void> load(String langCode) async {
@@ -84,6 +85,8 @@ class AppLocale {
         return 'اردو';
       case 'es':
         return 'Español';
+      case 'pt':
+        return 'Português';
       default:
         return 'English';
     }
