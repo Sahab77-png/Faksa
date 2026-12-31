@@ -1,0 +1,141 @@
+function createUserRegistrationRoutes({
+  json,
+  one,
+  run,
+  clean,
+  validPhone,
+  sendOtp,
+  verifyOtp,
+  todayISO,
+  addMonths,
+  code,
+  parseBody
+}) {
+  return async function userRegistrationRoutes(req, res, url) {
+    const method = req.method;
+    const p = url.pathname;
+
+    // USER OTP
+
+    if (method === "POST" && p === "/api/send-otp") {
+      const b = await parseBody(req);
+      const phone = clean(b.phone, 25);
+
+      if (!validPhone(phone)) {
+        return json(res, 400, {
+          error: "Enter a valid phone number."
+        });
+      }
+
+      sendOtp(phone, "user");
+
+      return json(res, 200, {
+        ok: true,
+        message: "OTP generated. Check server terminal in development."
+      });
+    }
+
+    if (method === "POST" && p === "/api/verify-otp") {
+      const b = await parseBody(req);
+      const phone = clean(b.phone, 25);
+
+      if (!verifyOtp(phone, b.otp, "user")) {
+        return json(res, 400, {
+          error: "Invalid or expired OTP."
+        });
+      }
+
+      run(
+        `INSERT OR REPLACE INTO Verified_Phones
+         (phone, verified_at)
+         VALUES (?, CURRENT_TIMESTAMP)`,
+        [phone]
+      );
+
+      return json(res, 200, {
+        ok: true,
+        message: "Phone verified."
+      });
+    }
+
+    // USER REGISTRATION
+
+    if (method === "POST" && p === "/api/register") {
+      const b = await parseBody(req);
+
+      const name = clean(b.full_name, 120);
+      const phone = clean(b.phone, 25);
+
+      if (!name || !validPhone(phone)) {
+        return json(res, 400, {
+          error: "Name and valid phone are required."
+        });
+      }
+
+      const verified = one(
+        "SELECT phone FROM Verified_Phones WHERE phone = ?",
+        [phone]
+      );
+
+      if (!verified) {
+        return json(res, 403, {
+          error: "Verify your phone before registration."
+        });
+      }
+
+      if (one("SELECT id FROM Users WHERE phone = ?", [phone])) {
+        return json(res, 409, {
+          error: "This phone is already registered."
+        });
+      }
+
+      const accessCode = code("SAMATA");
+      const start = todayISO();
+      const end = addMonths(start, 3);
+
+      run(
+        `INSERT INTO Users
+         (
+           access_code,
+           full_name,
+           phone,
+           address,
+           role,
+           need,
+           can_offer,
+           status,
+           valid_from,
+           valid_until
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          accessCode,
+          name,
+          phone,
+          clean(b.address),
+          "Citizen",
+          clean(b.need),
+          clean(b.can_offer),
+          "Active",
+          start,
+          end
+        ]
+      );
+
+      run(
+        "DELETE FROM Verified_Phones WHERE phone = ?",
+        [phone]
+      );
+
+      return json(res, 201, {
+        ok: true,
+        access_code: accessCode,
+        message: "Registration successful."
+      });
+    }
+
+    return false;
+  };
+}
+
+module.exports = createUserRegistrationRoutes;
