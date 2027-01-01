@@ -1,0 +1,56 @@
+module.exports = function createDashboardRoutes({
+  json,
+  clean,
+  one,
+  query
+}) {
+  return async function dashboardRoutes(req, res, url) {
+    if (
+      req.method === "GET" &&
+      url.pathname === "/api/dashboard"
+    ) {
+      const access = clean(
+        url.searchParams.get("access_code"),
+        100
+      );
+
+      const user = one(
+        `SELECT access_code, full_name, role, status, valid_until
+         FROM Users
+         WHERE access_code = ?`,
+        [access]
+      );
+
+      if (!user) {
+        json(res, 404, {
+          error: "User not found."
+        });
+        return true;
+      }
+
+      json(res, 200, {
+        user,
+
+        projects: query(
+          `SELECT *
+           FROM Projects
+           WHERE creator_code = ?
+           ORDER BY id DESC`,
+          [access]
+        ),
+
+        applications: query(
+          `SELECT *
+           FROM Applications
+           WHERE applicant_code = ?
+           ORDER BY id DESC`,
+          [access]
+        )
+      });
+
+      return true;
+    }
+
+    return false;
+  };
+};
