@@ -1,0 +1,332 @@
+import 'package:monika/core/constants/app_strings.dart';
+import 'package:monika/core/localization/app_locale.dart';
+import 'package:monika/data/models/message.dart';
+import 'package:monika/data/services/llm_service.dart';
+
+class AiReply {
+  final String sender;
+  final String text;
+
+  const AiReply({required this.sender, required this.text});
+}
+
+class ConversationEngine {
+  final LlmService _llm = LlmService();
+  int _fallbackCounter = 0;
+
+  Future<List<AiReply>> respond({
+    required List<Message> history,
+    required int elapsedSeconds,
+    required String langCode,
+  }) async {
+    final lastUser = history.lastWhere(
+      (m) => m.sender == AppStrings.senderUser,
+      orElse: () => Message.create(
+        sender: AppStrings.senderUser,
+        text: '',
+      ),
+    );
+
+    final text = lastUser.text.trim();
+
+    // ১. নিৰ্দিষ্ট script (শুধু স্পষ্টভাৱে মিলিলে)
+    final scriptKey = _scriptKeyFor(text);
+    if (scriptKey != null) {
+      return [
+        AiReply(
+          sender: AppStrings.senderMonika,
+          text: AppLocale.t(scriptKey),
+        ),
+      ];
+    }
+
+    // ২. LLM (Gemini) — প্ৰশ্ন আৰু মুকলি কথোপকথনৰ বাবে
+    final recent = history.length > 12
+        ? history.sublist(history.length - 12)
+        : history;
+
+    final llmHistory = recent.map((m) {
+      final role = m.sender == AppStrings.senderUser ? 'user' : 'assistant';
+      final prefix =
+          m.sender == AppStrings.senderMonika ? 'Monika: ' : '';
+      return {'role': role, 'content': '$prefix${m.text}'};
+    }).toList();
+
+    final result = await _llm.getReply(
+      history: llmHistory,
+      elapsedSeconds: elapsedSeconds,
+      langCode: langCode,
+    );
+
+    if (result != null) {
+      return [
+        AiReply(sender: AppStrings.senderMonika, text: result.monika),
+      ];
+    }
+
+    // ৩. Offline fallback
+    final intent = _detectIntent(text);
+    final phase = _phaseFor(elapsedSeconds);
+
+    return [
+      AiReply(
+        sender: AppStrings.senderMonika,
+        text: _fallbackReply(phase: phase, intent: intent),
+      ),
+    ];
+  }
+
+  bool _isQuestion(String t) {
+    if (t.contains('?')) return true;
+    if (RegExp(r'\b(what|how|why|who|where|when|which|can|is|are|do|does)\b')
+        .hasMatch(t)) {
+      return true;
+    }
+    if (t.startsWith('কি ') ||
+        t.startsWith('কেনেকৈ') ||
+        t.startsWith('কিয়') ||
+        t.startsWith('কোন') ||
+        t.startsWith('ক’ত') ||
+        t.startsWith('কত') ||
+        t.startsWith('কেতিয়া')) {
+      return true;
+    }
+    if (t.contains(' নেকি') || t.endsWith('কি')) return true;
+    return false;
+  }
+
+  // ─────────────────────────────────────────────
+  // Script detection (strict)
+  // ─────────────────────────────────────────────
+  String? _scriptKeyFor(String raw) {
+    final t = raw.toLowerCase().trim();
+    final question = _isQuestion(t);
+
+    bool has(List<String> keys) => keys.any((k) => t.contains(k));
+
+    // প্ৰশংসা / ধন্যবাদ — প্ৰশ্ন নহ'লে আৰু স্পষ্টভাৱে প্ৰশংসা/ধন্যবাদ হ'লে
+    if (!question &&
+        (t == 'ধন্যবাদ' ||
+            t == 'thanks' ||
+            t == 'thank you' ||
+            has([
+              'ধন্যবাদ', 'প্ৰশংসা', 'ভাল পোলো', 'বঢ়িয়া',
+              'thank', 'praise', 'awesome', 'wonderful',
+            ]))) {
+      return 'scriptThankYou';
+    }
+
+    // সন্মান হানি
+    if (has(['অপমান', 'গালি', 'insult', 'abuse'])) {
+      return 'scriptBoundaryDignity';
+    }
+
+    // AI সীমা
+    if (has([
+      'তুমি মানুহ নেকি', 'তুমি মানুহ', 'are you human',
+      'তুমি ৰোবট', 'are you robot',
+    ])) {
+      return 'scriptAiBoundary';
+    }
+
+    // SAHOJOGITA ৰ বিষয়ে স্পষ্ট প্ৰশ্ন
+    if (has([
+      'what is sahojogita',
+      'sahojogita কি',
+      'sahojogita কি',
+      'what is sahojogita social system',
+    ])) {
+      return 'scriptSahojogitaIntro';
+    }
+
+    // ছয় ক্ষেত্ৰ (স্পষ্টভাৱে সুধিলে)
+    if (has([
+      'six fields', 'ছয় ক্ষেত্ৰ', 'six causes',
+    ])) {
+      return 'scriptSixFields';
+    }
+
+    // মানসিক স্থিতি (স্পষ্টভাৱে সুধিলে)
+    if (has([
+      'what is mental state',
+      'মানসিক স্থিতি কি',
+      'mental motion',
+    ])) {
+      return 'scriptMentalState';
+    }
+
+    // Schooling
+    if (has([
+      'what is sahojogita schooling',
+      'sahojogita schooling কি',
+      'schooling কি',
+    ])) {
+      return 'scriptSchooling';
+    }
+
+    // College
+    if (has([
+      'what is sahojogita college',
+      'sahojogita college কি',
+      'community college কি',
+    ])) {
+      return 'scriptCollege';
+    }
+
+    // জীৱন ব্যাপি শিক্ষা
+    if (has([
+      'lifelong learning',
+      'জীৱন ব্যাপি শিক্ষা',
+      'শিক্ষা কেতিয়া শেষ',
+    ])) {
+      return 'scriptLifelongLearning';
+    }
+
+    // Stewardship economy
+    if (has([
+      'what is stewardship economy',
+      'stewardship economy কি',
+      'sahojogita economy কি',
+    ])) {
+      return 'scriptStewardshipEconomy';
+    }
+
+    // মনৰ গতি নিয়ন্ত্ৰণ
+    if (has([
+      'how to control mind',
+      'মন নিয়ন্ত্ৰণ কেনেকৈ',
+      'মনৰ গতি নিয়ন্ত্ৰণ',
+      'mind control',
+    ])) {
+      return 'scriptMindControl';
+    }
+
+    // Power structure
+    if (has([
+      'what is power structure',
+      'power structure কি',
+      'sahojogita power structure',
+    ])) {
+      return 'scriptPowerStructure';
+    }
+
+    // SAMATA SOLUTION
+    if (has([
+      'what is samata solution',
+      'samata solution কি',
+      'samata কি',
+    ])) {
+      return 'scriptSamataSolution';
+    }
+
+    // Perfect নহয়
+    if (has([
+      'is sahojogita perfect',
+      'sahojogita perfect নে',
+      'sahojogita perfect নেকি',
+      'contradiction',
+    ])) {
+      return 'scriptNotPerfect';
+    }
+
+    return null;
+  }
+
+  int _phaseFor(int s) {
+    if (s < 5 * 60) return 1;
+    if (s < 10 * 60) return 2;
+    if (s < 15 * 60) return 3;
+    if (s < 18 * 60) return 4;
+    return 5;
+  }
+
+  String _detectIntent(String raw) {
+    final t = raw.trim().toLowerCase();
+    if (t.isEmpty) return 'silent';
+    bool hasAny(List<String> words) => words.any((w) => t.contains(w));
+
+    if (hasAny(['কান্দ', 'কন্দ', 'cry'])) return 'cry';
+    if (hasAny(['খং', 'ৰাগ', 'angry'])) return 'angry';
+    if (hasAny(['ধন্যবাদ', 'thank'])) return 'thanks';
+    if (hasAny(['সহায়', 'help', 'support'])) return 'help';
+    if (hasAny(['আনন্দ', 'সুখ', 'happy', 'joy'])) return 'happy';
+    if (hasAny(['দুখ', 'কষ্ট', 'একাকী', 'sad', 'pain', 'lonely'])) {
+      return 'sad';
+    }
+    if (t.length <= 3 || hasAny(['নাই', 'ঠিক', 'ok', 'hmm'])) {
+      return 'silent';
+    }
+    return 'neutral';
+  }
+
+  String _fallbackReply({required int phase, required String intent}) {
+    _fallbackCounter++;
+
+    if (phase == 1) {
+      if (intent == 'cry' || intent == 'sad') {
+        final options = [
+          'I hear you. Every feeling you share is a step forward.',
+          'Thank you for sharing. You are not alone in this.',
+          'Your feelings matter. Let us walk through this together.',
+        ];
+        return options[_fallbackCounter % options.length];
+      }
+      if (intent == 'angry') {
+        final options = [
+          'Your anger is natural. Let us turn it into a small step forward.',
+          'It is okay to feel angry. What would you like to change?',
+        ];
+        return options[_fallbackCounter % options.length];
+      }
+      if (intent == 'silent') {
+        final options = [
+          'No worries. I can wait.',
+          'Take your time. I am here.',
+        ];
+        return options[_fallbackCounter % options.length];
+      }
+      final options = [
+        'I am here with you. What would you like to share?',
+        'Every small step matters. Tell me a little.',
+        'You are not alone — share what is on your mind.',
+        'Let us move forward together. What do you want to talk about?',
+      ];
+      return options[_fallbackCounter % options.length];
+    }
+
+    if (phase == 2) {
+      if (intent == 'cry' || intent == 'sad') {
+        return 'This is not easy. You are not alone; you have already done a lot.';
+      }
+      if (intent == 'angry') {
+        return 'Anger after pain is natural. What small step would you like to take?';
+      }
+      if (intent == 'help') {
+        return 'I will not give solutions, but I will stay with you. Is there someone you trust?';
+      }
+      return 'You have already done a lot. Is there someone who can help you? What is one small step?';
+    }
+
+    if (phase == 3) {
+      if (intent == 'happy') {
+        return 'That is beautiful! Hold on to that joy.';
+      }
+      if (intent == 'thanks') {
+        return 'Thank you for valuing this conversation.';
+      }
+      return 'Was there a moment in your life when you felt truly happy?';
+    }
+
+    if (phase == 4) {
+      if (intent == 'sad' || intent == 'cry') {
+        return 'Wherever you are, your dignity is intact. Do one small good thing for yourself today.';
+      }
+      if (intent == 'thanks' || intent == 'help') {
+        return 'Help someone today, listen to someone. That is cooperation, that is dignity.';
+      }
+      return 'You are dignified. Your life has value. What will you do today to feel dignified?';
+    }
+
+    return 'We have developed SAHOJOGITA SOCIAL SYSTEM and SAMATA SOLUTION so that you can live a dignified life. Critique, correct, suggest, and implement. Sahoyogita is a social media app to promote this. May every human life be dignified.';
+  }
+}
