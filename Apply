@@ -1,0 +1,55 @@
+module.exports = function createApplyRoutes({
+  json,
+  one,
+  run,
+  clean,
+  parseBody
+}) {
+  return async function applyRoutes(req, res, url) {
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/apply"
+    ) {
+      const b = await parseBody(req);
+
+      const project = clean(b.project_code, 100);
+      const applicant = clean(b.applicant_code, 100);
+
+      const projectExists = one(
+        `SELECT id FROM Projects
+         WHERE project_code = ?
+         AND status = 'Active'`,
+        [project]
+      );
+
+      const userExists = one(
+        `SELECT id FROM Users
+         WHERE access_code = ?
+         AND status = 'Active'`,
+        [applicant]
+      );
+
+      if (!projectExists || !userExists) {
+        json(res, 400, {
+          error: "Valid project and user codes are required."
+        });
+        return true;
+      }
+
+      run(
+        `INSERT INTO Applications
+         (project_code, applicant_code, message)
+         VALUES (?, ?, ?)`,
+        [project, applicant, clean(b.message)]
+      );
+
+      json(res, 201, {
+        ok: true
+      });
+
+      return true;
+    }
+
+    return false;
+  };
+};
